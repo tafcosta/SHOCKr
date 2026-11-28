@@ -48,7 +48,7 @@ with $E = P/(\gamma - 1) + \rho v^2/2$ and $X$ the wind fraction. $M(r)$ is the 
 
 ## Build and run
 
-You need `g++` with C++17. There are no external libraries.
+Building requires `g++` with C++17. There are no external libraries.
 
 ```
 make
@@ -59,11 +59,11 @@ make
 
 ## Units
 
-Code units are set by `unitLengthInCgs`, `unitMassInCgs` and `unitVelocityInCgs`. The shipped `config.txt` uses kpc, M<sub>☉</sub> and km/s. All parameters are in code units except `haloMass` (M<sub>☉</sub>), `agnLuminosity` (erg/s) and `comptonTemperature` (K).
+Code units are set by `unitLengthInCgs`, `unitMassInCgs` and `unitVelocityInCgs`. The model `config.txt` uses kpc, M<sub>☉</sub> and km/s. All parameters are in code units except `haloMass` (M<sub>☉</sub>), `agnLuminosity` (erg/s) and `comptonTemperature` (K).
 
 ## Parameters
 
-Parameters go in `config.txt`, one `name value` pair per line. Unrecognised names are ignored without a warning, so check spelling.
+Parameters should be given in `config.txt`, one `name value` pair per line. Unrecognised names are ignored without a warning!
 
 ### Run, grid and output
 
