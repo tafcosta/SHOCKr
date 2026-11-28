@@ -44,7 +44,7 @@ SHOCKr solves
 \frac{\partial (\rho X)}{\partial t} + \frac{1}{r^2}\frac{\partial}{\partial r}\left(r^2 \rho X v\right) = 0
 ```
 
-with $E = P/(\gamma - 1) + \rho v^2/2$ and $X$ the wind fraction. $M(r)$ is the enclosed mass of the initial profile. For NFW and SIS this is the total (dark matter plus gas) mass. For the homogeneous and power-law profiles it is the gas mass. Wind injection, Compton cooling and artificial cooling are applied after the hydro update in each step.
+with $E = P/(\gamma - 1) + \rho v^2/2$ and $X$ the wind fraction. $M(r)$ is the enclosed mass of the initial profile. For NFW and SIS this is the total (dark matter plus gas) mass. For the homogeneous and power-law profiles it is the gas mass. Wind injection, and Compton cooling are applied after the hydro update in each step.
 
 ## Build and run
 
@@ -63,7 +63,7 @@ Code units are set by `unitLengthInCgs`, `unitMassInCgs` and `unitVelocityInCgs`
 
 ## Parameters
 
-Parameters should be given in `config.txt`, one `name value` pair per line. Unrecognised names are ignored without a warning!
+Parameters should be listed in `config.txt`, one `name value` pair per line. Unrecognised names are ignored without a warning, so check your spelling!
 
 ### Run, grid and output
 
