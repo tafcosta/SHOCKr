@@ -73,15 +73,15 @@ Parameters should be given in `config.txt`, one `name value` pair per line. Unre
 | `outputTimeInterval` | required | Time between outputs |
 | `gridMin`, `gridMax` | required | Inner and outer radius of the domain |
 | `NumberCells` | required | Number of cells |
-| `NumberGhostCells` | required | Ghost cells at each boundary |
-| `outputFile` | required | Name of the main output file. The other output names are built from it |
+| `NumberGhostCells` | required | Number of ghost cells at each boundary |
+| `outputFile` | required | Name of the main output file. Other output names derive from it |
 | `unitLengthInCgs`, `unitMassInCgs`, `unitVelocityInCgs` | required | Code units |
 
 ### Wind and boundaries
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `windDensity`, `windVel`, `windPressure` | required | Wind state at the inner boundary. The wind is supersonic if `windVel` exceeds its sound speed, subsonic otherwise |
+| `windDensity`, `windVel`, `windPressure` | required | Wind state at the inner boundary. |
 | `innerBoundary` | `wind` | `wind`: wind enters through the ghost cells. `injection`: reflecting wall at `gridMin`, wind added as a source |
 | `injectionCells` | 4 | Number of cells the wind is spread over with `injection`. The injected mass, momentum and energy rates are the same as for the ghost-cell wind |
 | `outerBoundary` | `zerogradient` | `zerogradient`, or `fixed` to keep the ghost cells at the initial profile (holds a hydrostatic atmosphere in place) |
