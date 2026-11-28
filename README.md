@@ -1,92 +1,170 @@
+<p align="center">
+  <img src="logo.jpg" width="320" alt="SHOCKr logo">
+</p>
+
 # SHOCKr
-SHOCKr is a 1D spherical hydro solver designed for studying the shock structure emerging from the interaction between a spherically symmetric wind and an ambient medium with any specified density, velocity and temperature structure.
 
-![Alt Text](density_slice.png)
-<em> Fig. 1: Density slice of spherical outflow solution produced by SHOCKr. The central wind (modelled as a boundary condition) streams radially outwards until it encounters a reverse shock. The wind also drives a forward shock. Simulation performed in domain with 1,000 radial cells, using the HLLC Riemann solver. </em>
+SHOCKr is a 1D spherical hydrodynamics code for a wind expanding into an ambient medium. It follows the reverse shock, the contact discontinuity and the forward shock, and records their positions and speeds as the run goes.
 
-## Features
+I wrote it to study AGN-driven outflows in galaxy haloes, but the wind and the ambient medium can be set to anything.
 
-- **Spherical Modeling:** Simulate hydrodynamics in a 1D spherical framework.
-- **Shock Structure Study:** Analyze shock structures resulting from wind and ambient medium interaction.
-- **Central Gravitational Potential :** Gravity due to a point source (e.g. a supermassive black hole). 
-- **Radiative Cooling :** Primordial Radiative Cooling down to 10,000K is supported and was implemented following the exact integration method introduced in Townsend (2009). 
-- **On-the-Fly Shock Finder:** Shockr incorporates a real-time shock finder that dynamically identifies shock fronts during simulations without the need for post-processing.
-- **Subsonic & Supersonic winds :** Shockr supports the injection of both supersonic and subsonic winds. 
+![Density slice](density_slice.png)
+<em>Fig. 1: Density slice of a spherical outflow produced by SHOCKr. The wind enters at the inner boundary and streams outwards until it hits the reverse shock. It also drives a forward shock into the ambient gas. 1,000 radial cells, HLLC Riemann solver.</em>
 
-## Euler Equations
-Shockr is based on the spherical symmetric form of the Euler equations, governing fluid dynamics in a 1D radial direction. The set of equations solved by SHOCKr are
+## What it does
 
-1. **Continuity Equation:**
-   $$\ \frac{\partial \rho}{\partial t} + \frac{1}{r^2} \frac{\partial}{\partial r}(r^2 \rho v_r) = 0 \$$
+- Finite-volume solver for the Euler equations in spherical symmetry, HLLC Riemann solver, uniform radial grid, γ = 5/3.
+- Wind set at the inner boundary, supersonic or subsonic. Alternatively, a reflecting inner boundary with the wind added as a mass, momentum and energy source in the first few cells.
+- Passive scalar that tags wind material.
+- Ambient gas: homogeneous, power law, NFW halo in hydrostatic equilibrium, or singular isothermal sphere (SIS) in hydrostatic equilibrium.
+- Gravity from a central black hole plus the enclosed mass of the initial profile. The potential is static (no self-gravity).
+- Compton cooling and heating by the AGN radiation field, integrated exactly each step, with an optional relativistic correction.
+- Artificial cooling switch that imposes the radiative losses assumed in King's momentum-driven model, to test that assumption.
+- Shock finder that runs at every output and writes the positions, speeds and pre- and post-shock states of the reverse and forward shocks.
 
-2. **Radial Momentum Equation:**
-   $$\ \frac{\partial (\rho v_r)}{\partial t} + \frac{1}{r^2} \frac{\partial}{\partial r}(r^2 \rho v_r^2 + P) = 0 \$$
+The following are in `src/` but not used by the default driver. To use them, edit `src/shockr.cpp`.
 
-3. **Energy Equation:**
-   $$\ \frac{\partial E}{\partial t} + \frac{1}{r^2} \frac{\partial}{\partial r}\left(r^2 (E + P) v_r\right) = 0 \$$
+- Rusanov Riemann solver
+- Cartesian 1D grid
+- Primordial radiative cooling down to 10<sup>4</sup> K, using the exact integration method of Townsend (2009) and `tables/CoolingTable.txt`
+- Linearised Euler equations and a Sod shock tube test
 
-Where:
-- \(\rho\) is the density
-- \(v_r\) is the radial velocity
-- \(P\) is the pressure
-- \(E\) is the total energy per unit volume
+## Equations
 
-## Additional Features
+SHOCKr solves
 
-- **Riemann Solvers:** SHOCKr includes two Riemann solvers: HLLC (Harten, Lax, van Leer, and Contact) and Rusanov,
-- **Wind Boundary Condition:** The spherically symmetric wind is modeled as a boundary condition,
-- **Cartesian 1D Support:** While primarily designed for spherical simulations, SHOCKr also supports Cartesian 1D simulations for added flexibility.
+```math
+\frac{\partial \rho}{\partial t} + \frac{1}{r^2}\frac{\partial}{\partial r}\left(r^2 \rho v\right) = 0
+```
 
-## Configuration File Explanation
+```math
+\frac{\partial (\rho v)}{\partial t} + \frac{1}{r^2}\frac{\partial}{\partial r}\left[r^2 \left(\rho v^2 + P\right)\right] = \frac{2P}{r} - \rho\,\frac{G\left[M_{\rm BH} + M(r)\right]}{r^2}
+```
 
-The `config.txt` file is used to specify various parameters for the simulation. Below is an explanation of each parameter:
+```math
+\frac{\partial E}{\partial t} + \frac{1}{r^2}\frac{\partial}{\partial r}\left[r^2 (E + P)\, v\right] = -\rho v\,\frac{G\left[M_{\rm BH} + M(r)\right]}{r^2}
+```
 
-- **maxTime**: Maximum simulation time in code units.
+```math
+\frac{\partial (\rho X)}{\partial t} + \frac{1}{r^2}\frac{\partial}{\partial r}\left(r^2 \rho X v\right) = 0
+```
 
-- **outputTimeInterval**: Time interval at which simulation results are outputted to files.
+with $E = P/(\gamma - 1) + \rho v^2/2$ and $X$ the wind fraction. $M(r)$ is the enclosed mass of the initial profile. For NFW and SIS this is the total (dark matter plus gas) mass. For the homogeneous and power-law profiles it is the gas mass. Wind injection, Compton cooling and artificial cooling are applied after the hydro update in each step.
 
-- **outputFilename**: Name of the file where general simulation output will be stored.
+## Build and run
 
-- **outputEnergy**: Name of the file where energy-related data will be stored.
+You need `g++` with C++17. There are no external libraries.
 
-- **gridMin**: Location of the first grid cell in the domain.
+```
+make
+./run.run
+```
 
-- **gridMax**: Location of the last grid cell in the domain.
+`make DIR=path` puts the build files and the executable in `path`. SHOCKr reads `config.txt` from the directory you run it in. The CFL number is 0.3, set in `src/shockr.cpp`.
 
-- **NumberCells**: Number of cells in the grid.
+## Units
 
-- **NumberGhostCells**: Number of ghost cells in the grid. Ghost cells are used to handle boundary conditions.
+Code units are set by `unitLengthInCgs`, `unitMassInCgs` and `unitVelocityInCgs`. The shipped `config.txt` uses kpc, M<sub>☉</sub> and km/s. All parameters are in code units except `haloMass` (M<sub>☉</sub>), `agnLuminosity` (erg/s) and `comptonTemperature` (K).
 
-- **bgDensity**: Background density for the simulation.
+## Parameters
 
-- **bgVel**: Background velocity.
+Parameters go in `config.txt`, one `name value` pair per line. Unrecognised names are ignored without a warning, so check spelling.
 
-- **bgPressure**: Background pressure.
+### Run, grid and output
 
-- **windDensity**: Density of the wind.
+| Parameter | Default | Meaning |
+|---|---|---|
+| `maxTime` | required | End time |
+| `outputTimeInterval` | required | Time between outputs |
+| `gridMin`, `gridMax` | required | Inner and outer radius of the domain |
+| `NumberCells` | required | Number of cells |
+| `NumberGhostCells` | required | Ghost cells at each boundary |
+| `outputFile` | required | Name of the main output file. The other output names are built from it |
+| `unitLengthInCgs`, `unitMassInCgs`, `unitVelocityInCgs` | required | Code units |
 
-- **windVel**: Velocity of the wind.
+### Wind and boundaries
 
-- **windPressure**: Pressure of the wind.
+| Parameter | Default | Meaning |
+|---|---|---|
+| `windDensity`, `windVel`, `windPressure` | required | Wind state at the inner boundary. The wind is supersonic if `windVel` exceeds its sound speed, subsonic otherwise |
+| `innerBoundary` | `wind` | `wind`: wind enters through the ghost cells. `injection`: reflecting wall at `gridMin`, wind added as a source |
+| `injectionCells` | 4 | Number of cells the wind is spread over with `injection`. The injected mass, momentum and energy rates are the same as for the ghost-cell wind |
+| `outerBoundary` | `zerogradient` | `zerogradient`, or `fixed` to keep the ghost cells at the initial profile (holds a hydrostatic atmosphere in place) |
 
-## Example Configuration File:
+### Ambient gas
 
-```plaintext
+| Parameter | Default | Meaning |
+|---|---|---|
+| `gasProfile` | `nfw` | `homogeneous`, `powerlaw`, `nfw` or `sis` |
+| `bgDensity`, `bgPressure`, `bgVel` | required for `homogeneous` and `powerlaw` | Density, pressure and velocity of the ambient gas |
+| `powerLawExponent` | 0 | ρ ∝ r<sup>−α</sup>. Pressure is uniform (`bgPressure`) |
+| `powerLawRadius` | `gridMin` | Radius where ρ = `bgDensity` |
+| `haloMass` | required for `nfw` | M<sub>200</sub> in M<sub>☉</sub> |
+| `haloConcentration` | required for `nfw` | Concentration c<sub>200</sub> |
+| `baryonFraction` | required for `nfw` | Gas density is this fraction of the NFW density |
+| `redshift` | 0 | Sets ρ<sub>crit</sub>(z) for the NFW halo (H<sub>0</sub> = 70 km/s/Mpc, Ω<sub>m</sub> = 0.3, Ω<sub>Λ</sub> = 0.7) |
+| `sisSigma` | 200 | SIS velocity dispersion |
+| `gasFraction` | 0.16 | SIS gas fraction |
 
-maxTime            1.0
-outputTimeInterval 0.1
-outputFilename     output.txt
-outputEnergy       energy.txt
+The NFW and SIS profiles are in hydrostatic equilibrium in the potential of the halo and, if `gravity` is 1, the black hole. For NFW the pressure is integrated inwards from P = 0 at 1000 r<sub>s</sub>. For SIS it follows King (2003) with P = 0 at infinity.
 
-gridMin            0.01
-gridMax            10.0
-NumberCells        1000
-NumberGhostCells   1
+### Gravity
 
-bgDensity          0.1
-bgVel              0.0
-bgPressure         0.01
+| Parameter | Default | Meaning |
+|---|---|---|
+| `gravity` | 1 | 1 = on, 0 = off |
+| `blackHoleMass` | 10<sup>7</sup> | Black hole mass |
 
-windDensity        100
-windVel            20.
-windPressure       0.0001
+### Compton cooling
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `comptonCooling` | 0 | 0 = off, 1 = cooling and heating, 2 = cooling only |
+| `agnLuminosity` | 0 | AGN luminosity. Must be > 0 if `comptonCooling` is on |
+| `comptonTemperature` | 2×10<sup>7</sup> | Compton temperature of the AGN spectrum |
+| `comptonRelativistic` | 0 | 1 = include the correction for relativistic electrons |
+
+The gas temperature relaxes to T<sub>C</sub> on the Compton time, which scales as r<sup>2</sup>/L. Only the thermal energy changes. See `src/ComptonCooling.h` for the equations.
+
+### Artificial cooling
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `artificialCooling` | 0 | 0 = off. 1 = shocked wind is reset to the wind temperature every step, so it pushes with its momentum only. 2 = as 1, and all other gas is capped at the halo temperature, so the swept-up gas forms a thin isothermal shell |
+| `haloPressurePerDensity` | `sisSigma`² | P/ρ the ambient gas is capped at in mode 2 |
+
+This is a test switch, not a physical cooling function.
+
+## Output
+
+Output files are deleted at the start of a run and appended to as it goes. With `outputFile run.txt`:
+
+**`run.txt`**: one block per output, starting with `# time`, then one line per cell with r, ρ, v, P and wind fraction X. Blocks are separated by two blank lines (`index` in gnuplot).
+
+**`run_energy.txt`**: one line per output with time, contact radius minus `gridMin`, wind kinetic energy, wind thermal energy, ambient kinetic energy, ambient thermal energy. Wind gas is everything inside the outermost cell with X > 0.01.
+
+**`run_shock.txt`**: one line per output, written only when the shock finder finds at least two shocked zones. Columns:
+
+1. time
+2. reverse shock radius
+3. forward shock radius
+4. to 7. radii of the cells sampled upstream and downstream of the reverse shock, and upstream and downstream of the forward shock
+8. reverse shock speed
+9. forward shock speed (both 0 on the first line)
+10. to 17. density and velocity in those four cells, in the same order
+
+**`run_compton.txt`** (only if `comptonCooling` is on): time, net thermal energy radiated, and that energy as a fraction of the wind kinetic energy injected so far.
+
+## Example
+
+The `config.txt` in the repository runs a wind into a homogeneous medium without gravity.
+
+## References
+
+- King A., 2003, ApJ, 596, L27
+- Navarro J. F., Frenk C. S., White S. D. M., 1997, ApJ, 490, 493
+- Townsend R. H. D., 2009, ApJS, 181, 391
+
+## Author
+
+Tiago Costa, Newcastle University
