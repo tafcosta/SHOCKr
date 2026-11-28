@@ -95,7 +95,7 @@ Parameters should be given in `config.txt`, one `name value` pair per line. Unre
 | `powerLawExponent` | 0 | ρ ∝ r<sup>−α</sup>. Pressure is uniform (`bgPressure`) |
 | `powerLawRadius` | `gridMin` | Radius where ρ = `bgDensity` |
 | `haloMass` | required for `nfw` | M<sub>200</sub> in M<sub>☉</sub> |
-| `haloConcentration` | required for `nfw` | Concentration c<sub>200</sub> |
+| `haloConcentration` | required for `nfw` | Halo concentration c<sub>200</sub> |
 | `baryonFraction` | required for `nfw` | Gas density is this fraction of the NFW density |
 | `redshift` | 0 | Sets ρ<sub>crit</sub>(z) for the NFW halo (H<sub>0</sub> = 70 km/s/Mpc, Ω<sub>m</sub> = 0.3, Ω<sub>Λ</sub> = 0.7) |
 | `sisSigma` | 200 | SIS velocity dispersion |
