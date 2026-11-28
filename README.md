@@ -4,15 +4,15 @@
 
 # SHOCKr
 
-SHOCKr is a 1D spherical hydrodynamical code to model a wind expanding into an ambient medium. It tracks the reverse shock, the contact discontinuity and the forward shock.
-I wrote it to study AGN-driven outflows in galaxy haloes, but any kind of spherical wind or ambient medium can be modelled with SHOCKr.
+SHOCKr is a 1D spherical hydrodynamic code to model a wind expanding into an ambient medium. It tracks the reverse shock, the contact discontinuity and the forward shock across time.
+SHOCKr was written to investigate AGN-driven outflows in galactic haloes, but any kind of spherical wind or ambient medium can be modelled with it.
 
 ## What it does
 
 - Finite-volume solver for the Euler equations in spherical symmetry, HLLC Riemann solver, uniform radial grid,
 - Wind set at the inner boundary, supersonic or subsonic. Alternatively, a reflecting inner boundary with the wind added as a mass, momentum and energy source in the first few cells,
 - Passive scalar that tracks wind material,
-- Ambient gas: homogeneous, power law, NFW halo in hydrostatic equilibrium, or singular isothermal sphere in hydrostatic equilibrium,
+- Ambient gas: homogeneous, power law, NFW halo in hydrostatic equilibrium, or singular isothermal sphere (SIS) in hydrostatic equilibrium,
 - Gravity from a central black hole plus the enclosed mass of the initial profile. The potential is static (no self-gravity),
 - Compton cooling and heating by the AGN radiation field, integrated exactly each step, with an optional relativistic correction,
 - Shock finder that runs at every output and writes the positions, speeds and pre- and post-shock states of the reverse and forward shocks.
@@ -101,7 +101,7 @@ Parameters should be given in `config.txt`, one `name value` pair per line. Unre
 | `sisSigma` | 200 | SIS velocity dispersion |
 | `gasFraction` | 0.16 | SIS gas fraction |
 
-The NFW and SIS profiles are in hydrostatic equilibrium in the potential of the halo and, if `gravity` is 1, the black hole. For NFW the pressure is integrated inwards from P = 0 at 1000 r<sub>s</sub>. For SIS it follows King (2003) with P = 0 at infinity.
+The NFW and SIS profiles are in hydrostatic equilibrium in the potential of the halo and, if `gravity` is 1, the black hole. For NFW, the pressure is integrated inwards from P = 0 at 1000 r<sub>s</sub>. For SIS, we follows King (2003) with P = 0 at infinity.
 
 ### Gravity
 
@@ -120,15 +120,6 @@ The NFW and SIS profiles are in hydrostatic equilibrium in the potential of the 
 | `comptonRelativistic` | 0 | 1 = include the correction for relativistic electrons |
 
 The gas temperature relaxes to T<sub>C</sub> on the Compton time, which scales as r<sup>2</sup>/L. Only the thermal energy changes. See `src/ComptonCooling.h` for the equations.
-
-### Artificial cooling
-
-| Parameter | Default | Meaning |
-|---|---|---|
-| `artificialCooling` | 0 | 0 = off. 1 = shocked wind is reset to the wind temperature every step, so it pushes with its momentum only. 2 = as 1, and all other gas is capped at the halo temperature, so the swept-up gas forms a thin isothermal shell |
-| `haloPressurePerDensity` | `sisSigma`² | P/ρ the ambient gas is capped at in mode 2 |
-
-This is a test switch, not a physical cooling function.
 
 ## Output
 
