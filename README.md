@@ -4,22 +4,17 @@
 
 # SHOCKr
 
-SHOCKr is a 1D spherical hydrodynamics code for a wind expanding into an ambient medium. It follows the reverse shock, the contact discontinuity and the forward shock, and records their positions and speeds as the run goes.
-
-I wrote it to study AGN-driven outflows in galaxy haloes, but the wind and the ambient medium can be set to anything.
-
-![Density slice](density_slice.png)
-<em>Fig. 1: Density slice of a spherical outflow produced by SHOCKr. The wind enters at the inner boundary and streams outwards until it hits the reverse shock. It also drives a forward shock into the ambient gas. 1,000 radial cells, HLLC Riemann solver.</em>
+SHOCKr is a 1D spherical hydrodynamical code to model a wind expanding into an ambient medium. It tracks the reverse shock, the contact discontinuity and the forward shock.
+I wrote it to study AGN-driven outflows in galaxy haloes, but any kind of spherical wind or ambient medium can be modelled with SHOCKr.
 
 ## What it does
 
-- Finite-volume solver for the Euler equations in spherical symmetry, HLLC Riemann solver, uniform radial grid, γ = 5/3.
-- Wind set at the inner boundary, supersonic or subsonic. Alternatively, a reflecting inner boundary with the wind added as a mass, momentum and energy source in the first few cells.
-- Passive scalar that tags wind material.
-- Ambient gas: homogeneous, power law, NFW halo in hydrostatic equilibrium, or singular isothermal sphere (SIS) in hydrostatic equilibrium.
-- Gravity from a central black hole plus the enclosed mass of the initial profile. The potential is static (no self-gravity).
-- Compton cooling and heating by the AGN radiation field, integrated exactly each step, with an optional relativistic correction.
-- Artificial cooling switch that imposes the radiative losses assumed in King's momentum-driven model, to test that assumption.
+- Finite-volume solver for the Euler equations in spherical symmetry, HLLC Riemann solver, uniform radial grid,
+- Wind set at the inner boundary, supersonic or subsonic. Alternatively, a reflecting inner boundary with the wind added as a mass, momentum and energy source in the first few cells,
+- Passive scalar that tracks wind material,
+- Ambient gas: homogeneous, power law, NFW halo in hydrostatic equilibrium, or singular isothermal sphere in hydrostatic equilibrium,
+- Gravity from a central black hole plus the enclosed mass of the initial profile. The potential is static (no self-gravity),
+- Compton cooling and heating by the AGN radiation field, integrated exactly each step, with an optional relativistic correction,
 - Shock finder that runs at every output and writes the positions, speeds and pre- and post-shock states of the reverse and forward shocks.
 
 The following are in `src/` but not used by the default driver. To use them, edit `src/shockr.cpp`.
