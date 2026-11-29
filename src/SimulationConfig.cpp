@@ -111,6 +111,8 @@ void SimulationConfig::readConfig(const std::string& configFile) {
         	outputFile = std::string(value);
         } else if (key == "redshift") {
            	redshift = std::stod(value);
+        } else if (key == "stopRadius") {
+        	stopRadius = std::stod(value);
         }
     }
 

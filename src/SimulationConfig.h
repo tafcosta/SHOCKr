@@ -35,6 +35,7 @@ public:
     std::string gasProfile  = "nfw";
     double haloConcentration, haloMass, baryonFraction;
     double redshift = 0.0;
+    double stopRadius = 0.0;               //
     double sisSigma    = 200.0;            // SIS velocity dispersion, km/s (code velocity)
     double gasFraction = 0.16;             // SIS gas fraction f_g
 

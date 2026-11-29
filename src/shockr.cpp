@@ -137,6 +137,17 @@ int main(){
 
 		timeSinceLastOutput += dt;
 		time += dt;
+
+		if (config.stopRadius > 0.0) {
+			double contact = 0.0;
+			for (int i = grid->minXIndex; i <= grid->maxXIndex; i++)
+				if (grid->quantities[i][EquationsEulerPassiveScalar::PASS] > 0.5 * grid->quantities[i][EquationsEuler::DENS])
+					contact = grid->getX(i);
+			if (contact > config.stopRadius) {
+				std::cout << "Contact passed stopRadius = " << config.stopRadius << " at t = " << time << ", stopping" << std::endl;
+				break;
+			}
+		}
 	}
 
 	std::cout << "time = " << time << std::endl;
