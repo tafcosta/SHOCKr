@@ -23,6 +23,7 @@ std::vector<double> RiemannSolverRusanov::numericalFlux(std::vector<double>& qua
 	for(int k = 0; k < equations.nCons(); k++)
 		flux_vector[k] = 0.5 * (flux_i[k] + flux_j[k]) - 0.5 * (quantitiesRight[k] - quantitiesLeft[k]) * lambda;
 
+	lastSpeed = lambda;
 	if(maxSpeed < lambda)
 		maxSpeed = lambda;
 

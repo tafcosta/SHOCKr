@@ -66,7 +66,6 @@ int main(){
 	const double windPower = 2.0 * M_PI * config.gridMin * config.gridMin * config.windDensity * std::pow(config.windVel, 3);
 
 	double time = 0., dt = 0., timeSinceLastOutput = 0.0;
-	const double minWidth = grid->minWidth();
 
 	doGreeting();
 
@@ -109,11 +108,7 @@ int main(){
 		riemannsolver->setFluxes();
 		source->setSources();
 
-		if(riemannsolver->maxSpeed > 0)
-			dt = CFL * minWidth / riemannsolver->maxSpeed;
-		else
-			throw std::runtime_error("Error: Invalid maxSpeed.");
-
+		dt = riemannsolver->timestep(CFL);
 		grid->update(dt);
 		if (injectWind)
 			injection->apply(dt);

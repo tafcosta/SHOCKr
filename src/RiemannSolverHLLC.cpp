@@ -93,9 +93,9 @@ std::vector<double> RiemannSolverHLLC::numericalFlux(std::vector<double>& quanti
 }
 
 void RiemannSolverHLLC::setMaxSpeed(double sLeft, double sRight){
-
-	if(maxSpeed  < std::max(std::abs(sLeft), std::abs(sRight)))
-		maxSpeed = std::max(std::abs(sLeft), std::abs(sRight));
+	lastSpeed = std::max(std::abs(sLeft), std::abs(sRight));
+	if(maxSpeed  < lastSpeed)
+		maxSpeed = lastSpeed;
 }
 
 RiemannSolverHLLC::~RiemannSolverHLLC() {
