@@ -79,6 +79,16 @@ Parameters should be listed in `config.txt`, one `name value` pair per line. Unr
 | `outputFile` | required | Name of the main output file. Other output names derive from it |
 | `unitLengthInCgs`, `unitMassInCgs`, `unitVelocityInCgs` | required | Code units |
 
+### Moving mesh
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `meshMotion` | 0 | 0 = fixed grid. 1 = cell faces move with the contact speed from the Riemann solver, so no gas crosses them (Lagrangian). Values in between move the faces at that fraction of the contact speed. The inner and outer boundary faces remain fixed |
+| `meshSplitWidth` | 2 | A cell wider than this times the initial spacing at its radius is split |
+| `meshMergeWidth` | 0.2 | A cell thinner than this times the initial spacing is merged with the neighbour closest to it in wind fraction |
+
+Splitting and merging conserve mass, momentum, energy and the wind tracer exactly. With a fixed inner boundary the wind enters the first cell, which then grows and is split, so cells are added at the inner boundary as the run goes. 
+
 ### Wind and boundaries
 
 | Parameter | Default | Meaning |
