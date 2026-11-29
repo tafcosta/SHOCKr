@@ -39,6 +39,7 @@ void Grid::setEdges(const std::string& spacing){
 
 	if (spacing == "uniform") {
 		const double dx = (xmax - xmin)/nx;
+		initialDx = dx;
 		for (int i = 0; i < nEdges; i++)
 			edges[i] = xmin + (i - nGhost) * dx;
 	}
@@ -46,6 +47,9 @@ void Grid::setEdges(const std::string& spacing){
 		if (xmin <= 0.0)
 			throw std::runtime_error("gridSpacing log needs gridMin > 0!");
 		const double dlog = std::log(xmax/xmin)/nx;
+		initialDlog = dlog;
+		expDlog     = std::exp(dlog);
+		logSpacing  = true;
 		for (int i = 0; i < nEdges; i++)
 			edges[i] = xmin * std::exp((i - nGhost) * dlog);
 	}
@@ -55,8 +59,8 @@ void Grid::setEdges(const std::string& spacing){
 	edges[nGhost]      = xmin;
 	edges[nGhost + nx] = xmax;
 
-	for (int i = 0; i < nEdges - 1; i++)
-		centres[i] = 0.5 * (edges[i] + edges[i + 1]);
+	setCentres();
+	faceVelocity = std::vector<double>(nEdges, 0.0);
 }
 
 double Grid::minWidth() const {
@@ -64,4 +68,22 @@ double Grid::minWidth() const {
 	for (int i = minXIndex + 1; i <= maxXIndex; i++)
 		w = std::min(w, width(i));
 	return w;
+}
+
+void Grid::setCentres(){
+	centres.resize(edges.size() - 1);
+	for (size_t i = 0; i < centres.size(); i++)
+		centres[i] = 0.5 * (edges[i] + edges[i + 1]);
+}
+
+void Grid::moveEdges(double dt){
+	for (int i = minXIndex + 1; i <= maxXIndex; i++)
+		edges[i] += faceVelocity[i] * dt;
+	setCentres();
+}
+
+double Grid::referenceWidth(double r) const {
+	if (logSpacing)
+		return 2.0 * r * (expDlog - 1.0) / (expDlog + 1.0);
+	return initialDx;
 }

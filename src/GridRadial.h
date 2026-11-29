@@ -16,7 +16,10 @@ public:
 	: Grid(xmin, xmax, nGhost, nx, equations, spacing){};
 
 	void update(double dt) override;
+
 	double volume(int cellIndex) const override;
+	double volumeBetween(double a, double b) const override;
+
 	double wellBalancedSource(double sLeft, double sMid, double sRight, int i);
 
 	virtual ~GridRadial();

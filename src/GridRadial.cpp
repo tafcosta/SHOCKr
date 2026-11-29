@@ -130,6 +130,10 @@ double GridRadial::volume(int cellIndex) const {
 	return 4.0 / 3.0 * M_PI * (std::pow(edges[cellIndex + 1], 3) - std::pow(edges[cellIndex], 3));
 }
 
+double GridRadial::volumeBetween(double a, double b) const {
+	return 4.0 / 3.0 * M_PI * (std::pow(b, 3) - std::pow(a, 3));
+}
+
 GridRadial::~GridRadial() {
 	// TODO Auto-generated destructor stub
 }
