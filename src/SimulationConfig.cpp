@@ -5,6 +5,8 @@
  *      Author: Tiago Costa
  */
 
+#include <cmath>
+#include <stdexcept>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -61,8 +63,6 @@ void SimulationConfig::readConfig(const std::string& configFile) {
         	gravity = std::stoi(value);
         } else if (key == "blackHoleMass") {
         	blackHoleMass = std::stod(value);
-        } else if (key == "haloMass") {
-        	haloMass = std::stod(value);
         } else if (key == "haloMass") {
         	haloMass = std::stod(value);
         } else if (key == "haloConcentration") {
