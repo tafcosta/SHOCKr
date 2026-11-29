@@ -12,9 +12,13 @@
 
 class GridRadial: public Grid {
 public:
-	GridRadial(double xmin, double xmax, int nGhost, int nx, Equations& equations) : Grid(xmin, xmax, nGhost, nx, equations){};
+	GridRadial(double xmin, double xmax, int nGhost, int nx, Equations& equations, const std::string& spacing = "uniform")
+	: Grid(xmin, xmax, nGhost, nx, equations, spacing){};
+
 	void update(double dt) override;
+	double volume(int cellIndex) const override;
 	double wellBalancedSource(double sLeft, double sMid, double sRight, int i);
+
 	virtual ~GridRadial();
 };
 

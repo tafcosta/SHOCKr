@@ -24,17 +24,16 @@ void GridRadial::update(double dt) {
 		pLeft  = (static_cast<EquationsEuler*>(&equations))->getPressure(quantities[i - 1]);
 		pRight = (static_cast<EquationsEuler*>(&equations))->getPressure(quantities[i + 1]);
 
+		xLeft   = edges[i];
+		xRight  = edges[i + 1];
+		dVolume = std::pow(xRight, 3) - std::pow(xLeft, 3);
+
 		for(int k = 0; k < equations.nCons(); k++){
-			xLeft   = getX(i)-dx/2.;
-			xRight  = getX(i)+dx/2.;
-			dVolume = std::pow(xRight, 3) - std::pow(xLeft, 3);
 			quantities[i][k] = quantities[i][k] - dt/dVolume * 3 * (fluxes[i + 1][k] * pow(xRight, 2.) - fluxes[i][k] * pow(xLeft, 2.));
 			quantities[i][k] +=  dt * sources[i][k];
-
-			//std::cout << "BUBU " << dt * sources[i][k] << " " << dt/dVolume * 3 * (fluxes[i + 1][k] * pow(xRight, 2.) - fluxes[i][k] * pow(xLeft, 2.)) << std::endl;
 		}
 
-		quantities[i][EquationsEuler::XMOM] += dt * 3 * 2./dVolume * dx * getX(i) * p;
+		quantities[i][EquationsEuler::XMOM] += dt * 3 * (xRight * xRight - xLeft * xLeft) / dVolume * p;
 		//quantities[i][EquationsEuler::XMOM] += dt * wellBalancedSource(3 * 2./dVolume * dx * getX(i-1) * pLeft, 3 * 2./dVolume * dx * getX(i) * p, 3 * 2./dVolume * dx * getX(i+1) * pRight, i);
 
 		equations.postProcessor(quantities[i], dt);
@@ -49,7 +48,8 @@ double GridRadial::wellBalancedSource(double sLeft, double sMid, double sRight, 
 
 	double c, rho, vx, p;
 	double gamma = (static_cast<EquationsEuler*>(&equations))->gamma;
-	double dVolume = std::pow(getX(i)+dx/2., 3) - std::pow(getX(i)-dx/2., 3);
+	const double dx = width(i);
+	double dVolume = std::pow(xRight(i), 3) - std::pow(xLeft(i), 3);
 
 	rho   = quantities[i][EquationsEuler::DENS];
 	vx    = quantities[i][EquationsEuler::XMOM]/quantities[i][EquationsEuler::DENS];
@@ -126,6 +126,9 @@ double GridRadial::wellBalancedSource(double sLeft, double sMid, double sRight, 
 	return res;
 }
 
+double GridRadial::volume(int cellIndex) const {
+	return 4.0 / 3.0 * M_PI * (std::pow(edges[cellIndex + 1], 3) - std::pow(edges[cellIndex], 3));
+}
 
 GridRadial::~GridRadial() {
 	// TODO Auto-generated destructor stub
