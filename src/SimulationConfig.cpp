@@ -91,12 +91,16 @@ void SimulationConfig::readConfig(const std::string& configFile) {
         	comptonTemperature = std::stod(value);
         } else if (key == "comptonRelativistic") {
         	comptonRelativistic = std::stoi(value);
-        } else if (key == "windDensity") {
-        	windDensity = std::stod(value);
         } else if (key == "windVel") {
         	windVel = std::stod(value);
-        } else if (key == "windPressure") {
-        	windPressure = std::stod(value);
+        } else if (key == "windMassRate") {
+        	windMassRate = std::stod(value);
+        } else if (key == "windTemperature") {
+        	windTemperature = std::stod(value);
+        } else if (key == "windMach") {
+        	windMach = std::stod(value);
+        } else if (key == "windDensity" || key == "windPressure") {
+        	throw std::runtime_error(key + " is no longer used: give windMassRate (M_sun/yr) and windTemperature (K) or windMach");
         } else if (key == "unitMassInCgs") {
         	unitMassInCgs = std::stod(value);
         } else if (key == "unitVelocityInCgs") {
@@ -109,8 +113,35 @@ void SimulationConfig::readConfig(const std::string& configFile) {
            	redshift = std::stod(value);
         }
     }
+
+    setWindState();
 }
 
+void SimulationConfig::setWindState() {
+	const double solarMass      = 1.989e33;        // g
+	const double secondsPerYear = 3.15576e7;
+	const double protonMass     = 1.67262192e-24;  // g
+	const double boltzmann      = 1.380649e-16;    // erg/K
+	const double mu             = 0.6;             // as in ComptonCooling
+	const double gamma          = 5. / 3.;
+
+	if (!(windMassRate > 0.0) || !(windVel > 0.0))
+		throw std::runtime_error("The wind needs windMassRate > 0 and windVel > 0");
+	if ((windTemperature > 0.0) == (windMach > 0.0))
+		throw std::runtime_error("Give one of windTemperature or windMach");
+
+	const double unitTime     = unitLengthInCgs / unitVelocityInCgs;
+	const double unitMassRate = unitMassInCgs / unitTime;
+	const double massRate     = windMassRate * solarMass / secondsPerYear / unitMassRate;
+
+	windDensity = massRate / (4.0 * M_PI * gridMin * gridMin * windVel);
+
+	if (windTemperature > 0.0)
+		windPressure = windDensity * boltzmann * windTemperature / (mu * protonMass)
+		               / (unitVelocityInCgs * unitVelocityInCgs);
+	else
+		windPressure = windDensity * windVel * windVel / (gamma * windMach * windMach);
+}
 
 SimulationConfig::~SimulationConfig() {
 	// TODO Auto-generated destructor stub

@@ -63,7 +63,14 @@ public:
     double haloPressurePerDensity = 0.0;
 
     // Wind parameters
-    double windDensity, windVel, windPressure;
+    double windVel;
+    double windMassRate    = -1.0;   // M_sun/yr
+    double windTemperature = -1.0;   // K (mu = 0.6)
+    double windMach        = -1.0;   // Mach number at gridMin, alternative to windTemperature
+
+    // Wind state at gridMin in code units, set from the input above by setWindState()
+    double windDensity  = -1.0;
+    double windPressure = -1.0;
 
     // Units
     double unitLengthInCgs, unitMassInCgs, unitVelocityInCgs;
@@ -76,6 +83,7 @@ public:
 
 private:
     void readConfig(const std::string& configFile);
+    void setWindState();
 };
 
 #endif /* SRC_SIMULATIONCONFIG_H_ */
