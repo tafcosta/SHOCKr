@@ -4,18 +4,19 @@
 
 # SHOCKr
 
-SHOCKr is a 1D spherical hydrodynamic code to model a wind expanding into an ambient medium. It tracks the reverse shock, the contact discontinuity and the forward shock across time.
+SHOCKr is a 1D spherical hydrodynamic code to model a wind expanding into an ambient medium. It captures reverse and forward shocks, the contact discontinuity, shock weakening and sound waves.
 SHOCKr was written to investigate AGN-driven outflows in galactic haloes, but any kind of spherical wind or ambient medium can be modelled with it.
 
 ## What it does
 
-- Finite-volume solver for the Euler equations in spherical symmetry, HLLC Riemann solver, uniform radial grid,
-- Wind set at the inner boundary, supersonic or subsonic. Alternatively, a reflecting inner boundary with the wind added as a mass, momentum and energy source in the first few cells,
+- Finite-volume solver for the Euler equations in spherical symmetry, HLLC Riemann solver, uniform or logarithmic radial grid,
+- Wind set at the inner boundary. Alternatively, a reflecting inner boundary with the wind added as a mass, momentum and energy source in the first few cells,
 - Passive scalar that tracks wind material,
 - Ambient gas: homogeneous, power law, NFW halo in hydrostatic equilibrium, or singular isothermal sphere (SIS) in hydrostatic equilibrium,
 - Gravity from a central black hole plus the enclosed mass of the initial profile. The potential is static (no self-gravity),
 - Compton cooling and heating by the AGN radiation field, integrated exactly each step, with an optional relativistic correction,
-- Shock finder that runs at every output and writes the positions, speeds and pre- and post-shock states of the reverse and forward shocks.
+- Shock finder that runs at every output and writes the positions, speeds and pre- and post-shock states of the reverse and forward shocks,
+- Supersonic winds supported, subsonic branch is in development.
 
 The following are in `src/` but not used by the default driver. To use them, edit `src/shockr.cpp`.
 
@@ -74,6 +75,7 @@ Parameters should be listed in `config.txt`, one `name value` pair per line. Unr
 | `gridMin`, `gridMax` | required | Inner and outer radius of the domain |
 | `NumberCells` | required | Number of cells |
 | `NumberGhostCells` | required | Number of ghost cells at each boundary |
+| `gridSpacing` | `uniform` | `uniform`, or `log` for the same dr/r in every cell |
 | `outputFile` | required | Name of the main output file. Other output names derive from it |
 | `unitLengthInCgs`, `unitMassInCgs`, `unitVelocityInCgs` | required | Code units |
 
@@ -119,13 +121,13 @@ The NFW and SIS profiles are in hydrostatic equilibrium in the potential of the 
 | `comptonTemperature` | 2×10<sup>7</sup> | Compton temperature of the AGN spectrum |
 | `comptonRelativistic` | 0 | 1 = include the correction for relativistic electrons |
 
-The gas temperature relaxes to T<sub>C</sub> on the Compton time, which scales as r<sup>2</sup>/L. Only the thermal energy changes. See `src/ComptonCooling.h` for the equations.
+The gas temperature relaxes to T<sub>C</sub> on the Compton timescale, which scales as r<sup>2</sup>/L. Only the thermal energy changes. See `src/ComptonCooling.h` for the equations.
 
 ## Output
 
 Output files are deleted at the start of a run and appended to as it goes. With `outputFile run.txt`:
 
-**`run.txt`**: one block per output, starting with `# time`, then one line per cell with r, ρ, v, P and wind fraction X. Blocks are separated by two blank lines (`index` in gnuplot).
+**`run.txt`**: one block per output, starting with `# time`, then one line per cell with r, ρ, v, P, wind fraction X and cell width.
 
 **`run_energy.txt`**: one line per output with time, contact radius minus `gridMin`, wind kinetic energy, wind thermal energy, ambient kinetic energy, ambient thermal energy. Wind gas is everything inside the outermost cell with X > 0.01.
 
@@ -153,4 +155,4 @@ The `config.txt` in the repository runs a wind into a homogeneous medium without
 
 ## Author
 
-Tiago Costa, Newcastle University
+Tiago Costa, Newcastle University (UK)
