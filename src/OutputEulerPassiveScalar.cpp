@@ -62,9 +62,7 @@ void OutputEulerPassiveScalar::makeOutput(const std::string& filename, const std
         const double pass = grid.quantities[i][EquationsEulerPassiveScalar::PASS];
         const double ener = grid.quantities[i][EquationsEulerPassiveScalar::ENERGY];
 
-        const double rL = grid.getX(i) - 0.5 * grid.dx;
-        const double rR = grid.getX(i) + 0.5 * grid.dx;
-        const double dV = (4.0 / 3.0) * M_PI * (rR*rR*rR - rL*rL*rL);
+        const double dV = grid.volume(i);
 
         const double rhoV2 = xmom * xmom / dens;
         const double p     = eq->getPressure(ener, rhoV2);
@@ -86,7 +84,8 @@ void OutputEulerPassiveScalar::makeOutput(const std::string& filename, const std
                    << dens << " "
                    << v << " "
                    << p << " "
-                   << passFrac << '\n';
+                   << passFrac << " "
+                   << grid.width(i) << '\n';
     }
 
     outputFile << '\n' << '\n';

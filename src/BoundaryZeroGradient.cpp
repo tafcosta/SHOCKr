@@ -2,7 +2,7 @@
  * BoundaryZeroGradient.cpp
  *
  *  Created on: 22 Dec 2023
- *      Author: ntc132
+ *      Author: Tiago Costa
  */
 
 #include "BoundaryZeroGradient.h"

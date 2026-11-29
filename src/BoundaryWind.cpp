@@ -70,9 +70,19 @@ void BoundaryWind::doSubsonicWindGross(int i){
 
 	soundSpeed = std::sqrt(gamma * p/rho);
 
-	primitiveDerivatives[0]     = (-rho_k + 3 * rho_j -2 * rho)/grid.dx; //(rho_j - rho) /grid.dx;
-	primitiveDerivatives[1]     = (-vel_k + 3 * vel_j -2 * vx) /grid.dx; //(vel_j - vx)  /grid.dx;
-	primitiveDerivatives[2]     = (-p_k   + 3 * p_j   -2 * p)  /grid.dx; //(p_j   - p)   /grid.dx;
+	// Derivatives at the inner face, from a parabola through the first three cell
+	// centres. On a uniform grid this is (-f_k + 3 f_j - 2 f) / dx.
+	const double xf = grid.xLeft(grid.minXIndex);
+	const double x0 = grid.getX(grid.minXIndex);
+	const double x1 = grid.getX(grid.minXIndex + 1);
+	const double x2 = grid.getX(grid.minXIndex + 2);
+	const double c0 = (2 * xf - x1 - x2) / ((x0 - x1) * (x0 - x2));
+	const double c1 = (2 * xf - x0 - x2) / ((x1 - x0) * (x1 - x2));
+	const double c2 = (2 * xf - x0 - x1) / ((x2 - x0) * (x2 - x1));
+
+	primitiveDerivatives[0]     = c0 * rho + c1 * rho_j + c2 * rho_k;
+	primitiveDerivatives[1]     = c0 * vx  + c1 * vel_j + c2 * vel_k;
+	primitiveDerivatives[2]     = c0 * p   + c1 * p_j   + c2 * p_k;
 
 	double l1 = (vx - soundSpeed) * (primitiveDerivatives[2] - rho * soundSpeed * primitiveDerivatives[1]);
 
@@ -81,7 +91,9 @@ void BoundaryWind::doSubsonicWindGross(int i){
 	rhoGhost = rhoWind;
 	velGhost = velWind;
 	//pGhost   = p - grid.dx * (l1 * vx / (vx * vx - soundSpeed * soundSpeed));
-	pGhost   = p - grid.dx * (l1 * velWind / (velWind * velWind - soundSpeed * soundSpeed));
+	// Extrapolate from the first cell centre to the nearest ghost cell centre
+	const double ghostDistance = x0 - grid.getX(grid.minXIndex - 1);
+	pGhost   = p - ghostDistance * (l1 * velWind / (velWind * velWind - soundSpeed * soundSpeed));
 
 	grid.quantities[i][EquationsEuler::DENS]   = rhoGhost;
 	grid.quantities[i][EquationsEuler::XMOM]   = rhoGhost * velGhost;

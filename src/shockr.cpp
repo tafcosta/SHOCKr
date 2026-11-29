@@ -26,7 +26,7 @@ GasProfile* makeGasProfile(const SimulationConfig& c){
 }
 
 EquationsEulerPassiveScalar *equations = new EquationsEulerPassiveScalar(5./3);
-Grid *grid                             = new GridRadial(config.gridMin, config.gridMax, config.gridNGhost, config.gridNcell, *equations);
+Grid *grid                             = new GridRadial(config.gridMin, config.gridMax, config.gridNGhost, config.gridNcell, *equations, config.gridSpacing);
 GasProfile *gas                        = makeGasProfile(config);
 Source *source                         = config.gravity
     ? static_cast<Source*>(new SourceGravity(*grid, *equations, *gas, config.blackHoleMass, 6.674e-8 / (std::pow(config.unitLengthInCgs, 3)/config.unitMassInCgs/std::pow(config.unitLengthInCgs/config.unitVelocityInCgs,2))))
@@ -66,6 +66,7 @@ int main(){
 	const double windPower = 2.0 * M_PI * config.gridMin * config.gridMin * config.windDensity * std::pow(config.windVel, 3);
 
 	double time = 0., dt = 0., timeSinceLastOutput = 0.0;
+	const double minWidth = grid->minWidth();
 
 	doGreeting();
 
@@ -94,7 +95,6 @@ int main(){
 	equations->preProcessor();
 	initialdata->setInitialData();
 
-
 	while(time <= maxTime){
 
 		if((time == 0.) || (timeSinceLastOutput > config.outputTimeInterval)){
@@ -110,7 +110,7 @@ int main(){
 		source->setSources();
 
 		if(riemannsolver->maxSpeed > 0)
-			dt = CFL * grid->dx / riemannsolver->maxSpeed;
+			dt = CFL * minWidth / riemannsolver->maxSpeed;
 		else
 			throw std::runtime_error("Error: Invalid maxSpeed.");
 
@@ -170,8 +170,7 @@ void freeMemory(void){
 	delete artificial;
 }
 
-// Time, cumulative thermal energy radiated (code units), and that energy as a
-// fraction of the wind kinetic energy injected so far
+// Time, cumulative thermal energy radiated (code units), and that energy as a fraction of the wind kinetic energy injected so far
 void writeComptonOutput(const std::string& filename, double time, double windPower){
 	if (config.comptonCooling == 0)
 		return;

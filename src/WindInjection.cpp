@@ -19,7 +19,7 @@ WindInjection::WindInjection(Grid& grid, EquationsEuler& equations, double rhoWi
 	momentumRate = massRate * velWind;
 	energyRate   = massRate * (0.5 * velWind * velWind + gamma / (gamma - 1.0) * pressureWind / rhoWind);
 
-	volume = 4.0 / 3.0 * M_PI * (std::pow(rIn + nCells * grid.dx, 3) - std::pow(rIn, 3));
+	volume = 4.0 / 3.0 * M_PI * (std::pow(grid.xLeft(grid.minXIndex + nCells), 3) - std::pow(rIn, 3));
 }
 
 void WindInjection::apply(double dt) {

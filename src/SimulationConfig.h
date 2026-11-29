@@ -23,6 +23,7 @@ public:
     double gridMax;
     int gridNcell;
     int gridNGhost;
+    std::string gridSpacing = "uniform";   // "uniform" or "log"
 
     // Background parameters
     double bgDensity, bgVel, bgPressure;

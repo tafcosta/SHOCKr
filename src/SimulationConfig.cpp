@@ -37,6 +37,8 @@ void SimulationConfig::readConfig(const std::string& configFile) {
         	gridNcell = std::stoi(value);
         } else if (key == "NumberGhostCells") {
         	gridNGhost = std::stoi(value);
+        } else if (key == "gridSpacing") {
+        	gridSpacing = value;
         } else if (key == "bgDensity") {
         	bgDensity = std::stod(value);
         } else if (key == "bgVel") {
