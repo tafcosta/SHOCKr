@@ -93,7 +93,10 @@ Splitting and merging conserve mass, momentum, energy and the wind tracer exactl
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `windDensity`, `windVel`, `windPressure` | required | Wind state at the inner boundary. |
+| `windMassRate` | required | Wind mass inflow rate in M<sub>☉</sub>/yr |
+| `windVel` | required | Wind speed |
+| `windTemperature` | – | Wind temperature in K (μ = 0.6). Give this or `windMach` |
+| `windMach` | – | Wind Mach number at `gridMin`. Give this or `windTemperature` |
 | `innerBoundary` | `wind` | `wind`: wind enters through the ghost cells. `injection`: reflecting wall at `gridMin`, wind added as a source |
 | `injectionCells` | 4 | Number of cells the wind is spread over with `injection`. The injected mass, momentum and energy rates are the same as for the ghost-cell wind |
 | `outerBoundary` | `zerogradient` | `zerogradient`, or `fixed` to keep the ghost cells at the initial profile (holds a hydrostatic atmosphere in place) |
