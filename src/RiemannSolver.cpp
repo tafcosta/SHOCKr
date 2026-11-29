@@ -3,8 +3,13 @@
  * RiemannSolver.cpp
  *
  *  Created on: 23 Dec 2023
- *      Author: ntc132
+ *      Author: Tiago Costa
  */
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
 
 #include "Equations.h"
 #include "EquationsEuler.h"

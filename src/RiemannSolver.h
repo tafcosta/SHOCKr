@@ -20,8 +20,15 @@ public:
 	Equations& equations;
 
 	double maxSpeed;
+	std::vector<double> faceSpeed;
 	void setFluxes();
+	double timestep(double CFL) const;
+
 	virtual std::vector<double> numericalFlux(std::vector<double>& quantitiesLeft, std::vector<double>& quantitiesRight){return std::vector<double>(equations.nCons(), 0.0);};
+
+protected:
+	double lastSpeed;
+
 };
 
 #endif /* SRC_RIEMANNSOLVER_H_ */

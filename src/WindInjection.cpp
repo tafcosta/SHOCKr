@@ -1,7 +1,8 @@
 /*
  * WindInjection.cpp
  *
- *  See WindInjection.h.
+ *  Created on: 5 Nov 2026
+ *      Author: Tiago Costa
  */
 
 #include <cmath>
