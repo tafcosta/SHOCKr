@@ -16,6 +16,11 @@
 
 void GridRadial::update(double dt) {
 
+	if (movingMesh) {
+		updateMoving(dt);
+		return;
+	}
+
 	double dVolume, xLeft, xRight;
 	double p, pLeft, pRight;
 
@@ -132,6 +137,34 @@ double GridRadial::volume(int cellIndex) const {
 
 double GridRadial::volumeBetween(double a, double b) const {
 	return 4.0 / 3.0 * M_PI * (std::pow(b, 3) - std::pow(a, 3));
+}
+
+void GridRadial::updateMoving(double dt) {
+
+	const int nCons = equations.nCons();
+
+	for(int i = minXIndex; i <= maxXIndex; i++){
+		const double p = (static_cast<EquationsEuler*>(&equations))->getPressure(quantities[i]);
+
+		const double rL  = edges[i],     rR  = edges[i + 1];
+		const double rLn = rL + faceVelocity[i] * dt;
+		const double rRn = rR + faceVelocity[i + 1] * dt;
+		const double AL  = (rL * rL + rL * rLn + rLn * rLn) / 3.;
+		const double AR  = (rR * rR + rR * rRn + rRn * rRn) / 3.;
+		const double V   = std::pow(rR, 3)  - std::pow(rL, 3);
+		const double Vn  = std::pow(rRn, 3) - std::pow(rLn, 3);
+		const double kickEnergy = 0.5 * dt * sources[i][EquationsEuler::XMOM] * sources[i][EquationsEuler::XMOM] / quantities[i][EquationsEuler::DENS];
+
+		for(int k = 0; k < nCons; k++)
+			quantities[i][k] = (quantities[i][k] * V - 3 * dt * (fluxes[i + 1][k] * AR - fluxes[i][k] * AL) + dt * sources[i][k] * V) / Vn;
+
+		quantities[i][EquationsEuler::ENERGY] += dt * kickEnergy * V / Vn;
+		quantities[i][EquationsEuler::XMOM] += 3 * dt * (AR - AL) * p / Vn;
+
+		equations.postProcessor(quantities[i], dt);
+	}
+
+	moveEdges(dt);
 }
 
 GridRadial::~GridRadial() {

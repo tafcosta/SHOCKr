@@ -16,6 +16,7 @@ public:
 	: Grid(xmin, xmax, nGhost, nx, equations, spacing){};
 
 	void update(double dt) override;
+	void updateMoving(double dt);
 
 	double volume(int cellIndex) const override;
 	double volumeBetween(double a, double b) const override;

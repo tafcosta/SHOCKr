@@ -38,11 +38,15 @@ std::vector<double> RiemannSolverHLLC::numericalFlux(std::vector<double>& quanti
 	fluxLeft  = equations.getFlux(quantitiesLeft);
 	fluxRight = equations.getFlux(quantitiesRight);
 
-	if(sLeft >= 0){
-		for(int k = 0; k < equations.nCons(); k++)
-			flux_vector[k] = fluxLeft[k];}
+	const double w = (meshMotion > 0. && !currentFaceFixed) ? meshMotion * sStar : 0.;
+	lastFaceVelocity = w;
 
-	else if((sLeft <= 0) && (sStar >= 0)){
+	if(sLeft >= w){
+		for(int k = 0; k < equations.nCons(); k++)
+			flux_vector[k] = fluxLeft[k] - w * quantitiesLeft[k];
+	}
+
+	else if((sLeft <= w) && (sStar >= w)){
 
 	    const double leftFactor = (sLeft - uLeft) / (sLeft - sStar);
 
@@ -58,10 +62,10 @@ std::vector<double> RiemannSolverHLLC::numericalFlux(std::vector<double>& quanti
 	        quantitiesLeftStar[k] = quantitiesLeft[k] * leftFactor;
 
 	    for(int k = 0; k < equations.nCons(); k++)
-	        flux_vector[k] = fluxLeft[k] + sLeft * (quantitiesLeftStar[k] - quantitiesLeft[k]);
+	        flux_vector[k] = fluxLeft[k] + sLeft * (quantitiesLeftStar[k] - quantitiesLeft[k]) - w * quantitiesLeftStar[k];
 	}
 
-	else if((sStar <= 0) && (sRight >= 0)){
+	else if((sStar <= w) && (sRight >= w)){
 
 	    const double rightFactor = (sRight - uRight) / (sRight - sStar);
 
@@ -77,14 +81,14 @@ std::vector<double> RiemannSolverHLLC::numericalFlux(std::vector<double>& quanti
 	        quantitiesRightStar[k] = quantitiesRight[k] * rightFactor;
 
 	    for(int k = 0; k < equations.nCons(); k++)
-	        flux_vector[k] = fluxRight[k] + sRight * (quantitiesRightStar[k] - quantitiesRight[k]);
+	        flux_vector[k] = fluxRight[k] + sRight * (quantitiesRightStar[k] - quantitiesRight[k]) - w * quantitiesRightStar[k];
 	}
 
-	else if(sRight <= 0)
+	else if(sRight <= w)
 		for(int k = 0; k < equations.nCons(); k++)
-			flux_vector[k] = fluxRight[k];
+			flux_vector[k] = fluxRight[k] - w * quantitiesRight[k];
 
-	setMaxSpeed(sLeft, sRight);
+	setMaxSpeed(sLeft - w, sRight - w);
 
 	delete[] fluxLeft;
 	delete[] fluxRight;

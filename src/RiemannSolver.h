@@ -21,6 +21,8 @@ public:
 
 	double maxSpeed;
 	std::vector<double> faceSpeed;
+	double meshMotion = 0.;
+
 	void setFluxes();
 	double timestep(double CFL) const;
 
@@ -28,6 +30,8 @@ public:
 
 protected:
 	double lastSpeed;
+	double lastFaceVelocity = 0.;
+	bool   currentFaceFixed = true;
 
 };
 
