@@ -83,6 +83,18 @@ int main(){
 		throw std::runtime_error("Unknown outerBoundary: " + config.outerBoundary);
 	std::cout << "outer boundary: " << config.outerBoundary << std::endl;
 
+	const bool movingMesh = (config.meshMotion != 0.0);
+	if (movingMesh) {
+		if (config.meshMotion < 0.0 || config.meshMotion > 1.0)
+			throw std::runtime_error("meshMotion must be between 0 and 1");
+		if (config.meshMergeWidth * 2.0 >= config.meshSplitWidth)
+			throw std::runtime_error("meshMergeWidth must be less than half of meshSplitWidth");
+		grid->movingMesh = true;
+		riemannsolver->meshMotion = config.meshMotion;
+		std::cout << "moving mesh: meshMotion " << config.meshMotion << ", split above " << config.meshSplitWidth
+		          << ", merge below " << config.meshMergeWidth << " times the initial spacing" << std::endl;
+	}
+
 	const bool injectWind = (config.innerBoundary == "injection");
 	if (injectWind)
 		static_cast<BoundaryWind*>(boundary)->reflectiveInnerBoundary = true;
@@ -114,6 +126,14 @@ int main(){
 			injection->apply(dt);
 		compton->apply(dt);
 		artificial->apply();
+
+		if (movingMesh)
+			grid->remesh(config.meshSplitWidth, config.meshMergeWidth);
+
+		for (int i = grid->minXIndex; i <= grid->maxXIndex; i++)
+			if (!(grid->quantities[i][EquationsEuler::DENS] > 0.) || !(equations->getPressure(grid->quantities[i]) > 0.))
+				throw std::runtime_error("Non-positive or NaN density or pressure at r = " + std::to_string(grid->getX(i))
+				                         + ", t = " + std::to_string(time + dt));
 
 		timeSinceLastOutput += dt;
 		time += dt;

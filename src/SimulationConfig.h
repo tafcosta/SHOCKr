@@ -24,6 +24,9 @@ public:
     int gridNcell;
     int gridNGhost;
     std::string gridSpacing = "uniform";   // "uniform" or "log"
+    double meshMotion     = 0.0;
+    double meshSplitWidth = 2.0;
+    double meshMergeWidth = 0.2;
 
     // Background parameters
     double bgDensity, bgVel, bgPressure;

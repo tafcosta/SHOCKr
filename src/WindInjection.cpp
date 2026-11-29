@@ -25,6 +25,8 @@ WindInjection::WindInjection(Grid& grid, EquationsEuler& equations, double rhoWi
 
 void WindInjection::apply(double dt) {
 
+	volume = 4.0 / 3.0 * M_PI * (std::pow(grid.xLeft(grid.minXIndex + nCells), 3) - std::pow(grid.xmin, 3));
+
 	const bool hasScalar = equations.nCons() > EquationsEulerPassiveScalar::PASS;
 
 	for (int i = grid.minXIndex; i < grid.minXIndex + nCells; i++) {

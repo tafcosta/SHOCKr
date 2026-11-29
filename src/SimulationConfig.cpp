@@ -39,6 +39,12 @@ void SimulationConfig::readConfig(const std::string& configFile) {
         	gridNGhost = std::stoi(value);
         } else if (key == "gridSpacing") {
         	gridSpacing = value;
+        } else if (key == "meshMotion") {
+        	meshMotion = std::stod(value);
+        } else if (key == "meshSplitWidth") {
+        	meshSplitWidth = std::stod(value);
+        } else if (key == "meshMergeWidth") {
+        	meshMergeWidth = std::stod(value);
         } else if (key == "bgDensity") {
         	bgDensity = std::stod(value);
         } else if (key == "bgVel") {
