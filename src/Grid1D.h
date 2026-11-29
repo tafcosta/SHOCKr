@@ -12,8 +12,8 @@
 
 class Grid1D: public Grid {
 public:
-	Grid1D(double xmin, double xmax, int nGhost, int nx, Equations& equations) : Grid(xmin, xmax, nGhost, nx, equations){};
-	void update(double dt) override;
+	Grid1D(double xmin, double xmax, int nGhost, int nx, Equations& equations, const std::string& spacing = "uniform")
+	: Grid(xmin, xmax, nGhost, nx, equations, spacing){};	void update(double dt) override;
 	virtual ~Grid1D();
 };
 

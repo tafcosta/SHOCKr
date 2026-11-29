@@ -13,7 +13,6 @@ namespace {
 	const double BOLTZMANN_CONSTANT    = 1.380649e-16;     // [erg/K]
 	const double PROTON_MASS           = 1.67262192e-24;   // [g]
 
-	// Fully ionised gas with X = 0.76: mu = 0.59, n_tot / n_e = 1.92
 	const double MEAN_MOLECULAR_WEIGHT = 0.6;
 	const double PARTICLES_PER_ELECTRON = 1.92;
 }
@@ -26,7 +25,6 @@ ComptonCooling::ComptonCooling(Grid& grid, EquationsEuler& equations, int mode,
 {
 	const double unitTimeInCgs = unitLengthInCgs / unitVelocityInCgs;
 
-	// tau(r) in seconds for r in cm, then converted to code units
 	const double tauCgsPerCm2 = 1.5 * M_PI * PARTICLES_PER_ELECTRON * ELECTRON_REST_ENERGY
 	                            / (THOMSON_CROSS_SECTION * luminosityCgs);
 
@@ -73,8 +71,7 @@ void ComptonCooling::apply(double dt) {
 		const double pNew = pCompton + (p - pCompton) * std::exp(-dt / tau);
 		const double eNew = equations.totalEnergy(pNew, rhoV2);
 
-		const double dr = grid.dx;
-		const double dV = 4.0 / 3.0 * M_PI * (std::pow(r + dr / 2, 3) - std::pow(r - dr / 2, 3));
+		const double dV = grid.volume(i);
 		energyRadiated += (q[EquationsEuler::ENERGY] - eNew) * dV;
 
 		q[EquationsEuler::ENERGY] = eNew;

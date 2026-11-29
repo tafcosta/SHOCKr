@@ -11,7 +11,7 @@
 void Grid1D::update(double dt) {
 	for(int i = minXIndex; i <= maxXIndex; i++){
 		for(int j = 0; j < equations.nCons(); j++)
-			quantities[i][j]  = quantities[i][j] - dt/dx * (fluxes[i + 1][j] - fluxes[i][j]);
+			quantities[i][j]  = quantities[i][j] - dt/width(i) * (fluxes[i + 1][j] - fluxes[i][j]);
 
 		equations.postProcessor(quantities[i], dt);
 

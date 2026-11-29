@@ -38,9 +38,7 @@ void ArtificialCooling::apply() {
 
 		if (pNew < p) {
 			const double eNew = equations.totalEnergy(pNew, rhoV2);
-			const double r  = grid.getX(i);
-			const double dr = grid.dx;
-			const double dV = 4.0 / 3.0 * M_PI * (std::pow(r + dr / 2, 3) - std::pow(r - dr / 2, 3));
+			const double dV = grid.volume(i);
 			energyRemoved += (q[EquationsEuler::ENERGY] - eNew) * dV;
 			q[EquationsEuler::ENERGY] = eNew;
 		}
