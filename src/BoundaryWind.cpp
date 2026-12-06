@@ -13,6 +13,7 @@
 #include <iostream>
 #include <cstdio>
 #include <cmath>
+#include <stdexcept>
 
 void BoundaryWind::setBoundaries(double time){
 	double machNumber = velWind/getSoundSpeed((static_cast<EquationsEuler*>(&equations))->gamma, rhoWind, pressureWind);
@@ -32,10 +33,14 @@ void BoundaryWind::setBoundaries(double time){
 				grid.quantities[i] = grid.quantities[2 * grid.minXIndex - 1 - i];
 				grid.quantities[i][EquationsEuler::XMOM] *= -1.0;
 			}
-			else if (machNumber > 1)
+			else if (machNumber > 1 || subsonicMode == "dirichlet")
 				doSupersonicWind(i);
-			else
+			else if (subsonicMode == "riemann")
+				doSubsonicWindRiemann(i);
+			else if (subsonicMode == "gross")
 				doSubsonicWindGross(i);
+			else
+				throw std::invalid_argument("Unknown subsonicBoundary: " + subsonicMode);
 		}
 		else if(i > grid.maxXIndex && !fixedOuterBoundary)
 			grid.quantities[i] = grid.quantities[grid.maxXIndex];
@@ -99,6 +104,43 @@ void BoundaryWind::doSubsonicWindGross(int i){
 	grid.quantities[i][EquationsEuler::XMOM]   = rhoGhost * velGhost;
 	grid.quantities[i][EquationsEuler::ENERGY] = (static_cast<EquationsEuler*>(&equations))->totalEnergy(pGhost,rhoGhost * std::pow(velGhost, 2.));
 
+}
+
+// Characteristic inflow for a subsonic wind. Two waves enter the grid at r_in (entropy, speed v,
+// and the forward sound wave, speed v + c) and one leaves (backward sound wave, speed v - c).
+// Fix the two incoming quantities at their wind values: entropy K = p/rho^gamma and
+// J+ = v + 2c/(gamma-1). Take the outgoing J- = v - 2c/(gamma-1) from the first interior cell.
+// Then v = (J+ + J-)/2, c = (gamma-1)(J+ - J-)/4, rho = (c^2/(gamma K))^(1/(gamma-1)), p = K rho^gamma.
+// A sound wave arriving from the grid changes J- only, so the ghost state follows it and the
+// Riemann problem at r_in passes the wave out instead of reflecting it. The price: the mass flux
+// at r_in is not fixed but adjusts to the pressure outside, as it must for a subsonic wind.
+void BoundaryWind::doSubsonicWindRiemann(int i){
+
+	auto* euler = static_cast<EquationsEuler*>(&equations);
+	const double gamma = euler->gamma;
+	const double gm1   = gamma - 1.0;
+
+	const double cWind      = getSoundSpeed(gamma, rhoWindDecay, pressureWindDecay);
+	const double jPlus      = velWind + 2.0 * cWind / gm1;
+	const double entropyK   = pressureWindDecay / std::pow(rhoWindDecay, gamma);
+
+	std::vector<double>& q0 = grid.quantities[grid.minXIndex];
+	const double rho0 = q0[EquationsEuler::DENS];
+	const double v0   = q0[EquationsEuler::XMOM] / rho0;
+	const double c0   = std::sqrt(gamma * euler->getPressure(q0) / rho0);
+	const double jMinus = v0 - 2.0 * c0 / gm1;
+
+	const double vGhost = 0.5 * (jPlus + jMinus);
+	const double cGhost = 0.25 * gm1 * (jPlus - jMinus);
+	if (!(cGhost > 0.))
+		throw std::runtime_error("Riemann inflow boundary: non-positive sound speed in the ghost cell");
+
+	const double rhoGhost = std::pow(cGhost * cGhost / (gamma * entropyK), 1.0 / gm1);
+	const double pGhost   = entropyK * std::pow(rhoGhost, gamma);
+
+	grid.quantities[i][EquationsEuler::DENS]   = rhoGhost;
+	grid.quantities[i][EquationsEuler::XMOM]   = rhoGhost * vGhost;
+	grid.quantities[i][EquationsEuler::ENERGY] = euler->totalEnergy(pGhost, rhoGhost * vGhost * vGhost);
 }
 
 double BoundaryWind::getSoundSpeed(double gamma, double density, double pressure){

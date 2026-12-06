@@ -77,6 +77,8 @@ void SimulationConfig::readConfig(const std::string& configFile) {
         	outerBoundary = value;
         } else if (key == "innerBoundary") {
         	innerBoundary = value;
+        } else if (key == "subsonicBoundary") {
+        	subsonicBoundary = value;
         } else if (key == "artificialCooling") {
         	artificialCooling = std::stoi(value);
         } else if (key == "haloPressurePerDensity") {

@@ -56,6 +56,8 @@ public:
     // "injection" (reflecting wall at r_in, wind added as a source in the first
     // injectionCells cells, see WindInjection.h)
     std::string innerBoundary = "wind";
+    // Ghost-cell treatment of a subsonic wind: gross (default), dirichlet or riemann (see BoundaryWind.h)
+    std::string subsonicBoundary = "gross";
     int    injectionCells     = 4;
 
     // Artificial cooling test (see ArtificialCooling.h): 0 = off, 1 = wind,

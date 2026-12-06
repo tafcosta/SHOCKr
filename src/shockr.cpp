@@ -95,6 +95,8 @@ int main(){
 		          << ", merge below " << config.meshMergeWidth << " times the initial spacing" << std::endl;
 	}
 
+	static_cast<BoundaryWind*>(boundary)->subsonicMode = config.subsonicBoundary;
+
 	const bool injectWind = (config.innerBoundary == "injection");
 	if (injectWind)
 		static_cast<BoundaryWind*>(boundary)->reflectiveInnerBoundary = true;
