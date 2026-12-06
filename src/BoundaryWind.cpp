@@ -114,6 +114,7 @@ void BoundaryWind::doSubsonicWindGross(int i){
 // A sound wave arriving from the grid changes J- only, so the ghost state follows it and the
 // Riemann problem at r_in passes the wave out instead of reflecting it. The price: the mass flux
 // at r_in is not fixed but adjusts to the pressure outside, as it must for a subsonic wind.
+// If the outside pressure is too low the flow chokes: sonic at r_in, Mdot at its maximum.
 void BoundaryWind::doSubsonicWindRiemann(int i){
 
 	auto* euler = static_cast<EquationsEuler*>(&equations);
@@ -130,8 +131,16 @@ void BoundaryWind::doSubsonicWindRiemann(int i){
 	const double c0   = std::sqrt(gamma * euler->getPressure(q0) / rho0);
 	const double jMinus = v0 - 2.0 * c0 / gm1;
 
-	const double vGhost = 0.5 * (jPlus + jMinus);
-	const double cGhost = 0.25 * gm1 * (jPlus - jMinus);
+	double vGhost = 0.5 * (jPlus + jMinus);
+	double cGhost = 0.25 * gm1 * (jPlus - jMinus);
+
+	// Choked inflow: if the gas outside is at too low a pressure for a subsonic state with this
+	// entropy and J+, the flow at r_in becomes sonic (the outgoing wave can no longer reach r_in).
+	// Then v = c = J+ (gamma-1)/(gamma+1), the most a reservoir with these J+ and K can deliver.
+	if (vGhost > cGhost) {
+		cGhost = jPlus * gm1 / (gamma + 1.0);
+		vGhost = cGhost;
+	}
 	if (!(cGhost > 0.))
 		throw std::runtime_error("Riemann inflow boundary: non-positive sound speed in the ghost cell");
 
