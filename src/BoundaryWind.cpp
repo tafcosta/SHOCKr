@@ -14,25 +14,32 @@
 #include <cstdio>
 #include <cmath>
 #include <stdexcept>
+#include <algorithm>
 
 void BoundaryWind::setBoundaries(double time){
 	double machNumber = velWind/getSoundSpeed((static_cast<EquationsEuler*>(&equations))->gamma, rhoWind, pressureWind);
 
-	if(time > 1.0){
-		rhoWindDecay = rhoWind * std::exp(-time/1.e-3);
-		pressureWindDecay = pressureWind * std::exp(-time/1.e-3);
-	} else {
-		rhoWindDecay = rhoWind;
-		pressureWindDecay = pressureWind;
-	}
+	// Wind time profile: density and pressure scale with f (velocity and temperature kept)
+	windFactor = profile ? profile->factor(time) : 1.0;
+	windActive = profile ? !profile->isOff(time) : true;
+	rhoWindDecay      = rhoWind * windFactor;
+	pressureWindDecay = pressureWind * windFactor;
+
+	if (windActive && !reflectiveInnerBoundary && machNumber <= 1 && subsonicMode == "riemann")
+		relaxMassFlux(time);
+	lastTime = time;
 
 	for(int i = 0; i < grid.nx + 2 * grid.nGhost; i++){
 		if (i < grid.minXIndex){
 
-			if (reflectiveInnerBoundary){
+			if (reflectiveInnerBoundary || (!windActive && windOffBoundary == "reflective")){
 				grid.quantities[i] = grid.quantities[2 * grid.minXIndex - 1 - i];
 				grid.quantities[i][EquationsEuler::XMOM] *= -1.0;
 			}
+			else if (!windActive && windOffBoundary == "outflow")
+				grid.quantities[i] = grid.quantities[grid.minXIndex];
+			else if (!windActive)
+				throw std::invalid_argument("Unknown windOffBoundary: " + windOffBoundary);
 			else if (machNumber > 1 || subsonicMode == "dirichlet")
 				doSupersonicWind(i);
 			else if (subsonicMode == "riemann")
@@ -93,12 +100,15 @@ void BoundaryWind::doSubsonicWindGross(int i){
 
 	//std::cout << "L1 = " << l1 << " " << rho << " " << vx << " " << p << std::endl;
 
-	rhoGhost = rhoWind;
+	rhoGhost = rhoWindDecay;
 	velGhost = velWind;
 	//pGhost   = p - grid.dx * (l1 * vx / (vx * vx - soundSpeed * soundSpeed));
 	// Extrapolate from the first cell centre to the nearest ghost cell centre
 	const double ghostDistance = x0 - grid.getX(grid.minXIndex - 1);
 	pGhost   = p - ghostDistance * (l1 * velWind / (velWind * velWind - soundSpeed * soundSpeed));
+	if (!(pGhost > 0.))
+		throw std::runtime_error("subsonicBoundary gross: ghost pressure <= 0 (pressure gradient at r_in too steep "
+		                         "for the extrapolation). Use subsonicBoundary riemann.");
 
 	grid.quantities[i][EquationsEuler::DENS]   = rhoGhost;
 	grid.quantities[i][EquationsEuler::XMOM]   = rhoGhost * velGhost;
@@ -122,7 +132,7 @@ void BoundaryWind::doSubsonicWindRiemann(int i){
 	const double gm1   = gamma - 1.0;
 
 	const double cWind      = getSoundSpeed(gamma, rhoWindDecay, pressureWindDecay);
-	const double jPlus      = velWind + 2.0 * cWind / gm1;
+	const double jPlus      = velWind + 2.0 * cWind / gm1 + jPlusShift;
 	const double entropyK   = pressureWindDecay / std::pow(rhoWindDecay, gamma);
 
 	std::vector<double>& q0 = grid.quantities[grid.minXIndex];
@@ -150,6 +160,27 @@ void BoundaryWind::doSubsonicWindRiemann(int i){
 	grid.quantities[i][EquationsEuler::DENS]   = rhoGhost;
 	grid.quantities[i][EquationsEuler::XMOM]   = rhoGhost * vGhost;
 	grid.quantities[i][EquationsEuler::ENERGY] = euler->totalEnergy(pGhost, rhoGhost * vGhost * vGhost);
+}
+
+// Nudge J+ so the mass flux through r_in relaxes to its wind value over subsonicRelaxTime.
+// The mass flux is measured in the first interior cell (4 pi r^2 rho v, constant in a steady wind).
+// To first order dMdot/Mdot = dJ+/(2v), so dJ+ = 2 v (dt/tau) (Mdot_wind - Mdot)/Mdot_wind brings
+// Mdot back on the time tau. J+ is kept within one wind sound speed of its wind value.
+void BoundaryWind::relaxMassFlux(double time){
+	if (!(subsonicRelaxTime > 0.) || lastTime < 0.)
+		return;
+	const double dt = time - lastTime;
+	if (!(dt > 0.))
+		return;
+	const std::vector<double>& q0 = grid.quantities[grid.minXIndex];
+	const double r0 = grid.getX(grid.minXIndex), rIn = grid.xLeft(grid.minXIndex);
+	const double mdot       = r0 * r0 * q0[EquationsEuler::XMOM];
+	const double mdotTarget = rIn * rIn * rhoWindDecay * velWind;
+	if (!(mdotTarget > 0.))
+		return;
+	const double cWind = getSoundSpeed((static_cast<EquationsEuler*>(&equations))->gamma, rhoWind, pressureWind);
+	jPlusShift += 2.0 * velWind * std::min(dt / subsonicRelaxTime, 1.0) * (mdotTarget - mdot) / mdotTarget;
+	jPlusShift  = std::max(-cWind, std::min(cWind, jPlusShift));
 }
 
 double BoundaryWind::getSoundSpeed(double gamma, double density, double pressure){

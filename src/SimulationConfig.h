@@ -58,12 +58,26 @@ public:
     std::string innerBoundary = "wind";
     // Ghost-cell treatment of a subsonic wind: gross (default), dirichlet or riemann (see BoundaryWind.h)
     std::string subsonicBoundary = "gross";
+    // riemann only: time (code units) over which the mass flux at r_in is relaxed to the wind value (0 = off)
+    double subsonicRelaxTime = 0.0;
+
+    // Wind time profile (see WindProfile.h): constant, single, periodic or table
+    std::string windProfile = "constant";
+    double windOnTime   = 0.0;     // burst length (code units)
+    double windPeriod   = 0.0;     // periodic: time between burst starts
+    double windRampTime = 0.0;     // e-folding time of the rise and decay
+    std::string windProfileFile = "";
+    std::string windOffBoundary = "outflow";   // inner boundary while the wind is off: outflow or reflective
+    int    comptonFollowsWind = 1; // 1 = AGN luminosity for Compton cooling scales with the wind profile
     int    injectionCells     = 4;
 
     // Artificial cooling test (see ArtificialCooling.h): 0 = off, 1 = wind,
-    // 2 = wind and swept-up shell. haloPressurePerDensity <= 0 means sisSigma^2
+    // 2 = wind and swept-up shell, 3 = shell only. haloPressurePerDensity <= 0 means sisSigma^2
     int    artificialCooling      = 0;
     double haloPressurePerDensity = 0.0;
+    double shellTemperature       = 0.0;   // K; if > 0, the shell floor for modes 2 and 3 (overrides haloPressurePerDensity)
+    double windCoolingRadius      = 0.0;   // code units; if > 0, wind cooling (modes 1, 2) only at r < windCoolingRadius
+    double shellPressurePerDensity = 0.0;  // derived from shellTemperature
 
     // Wind parameters
     double windVel;

@@ -16,7 +16,9 @@ SHOCKr was written to investigate AGN-driven outflows in galactic haloes, but an
 - Gravity from a central black hole plus the enclosed mass of the initial profile. The potential is static (no self-gravity),
 - Compton cooling and heating by the AGN radiation field, integrated exactly each step, with an optional relativistic correction,
 - Shock finder that runs at every output and writes the positions, speeds and pre- and post-shock states of the reverse and forward shocks,
-- Supersonic winds supported, subsonic branch is in development.
+- Supersonic and subsonic winds (subsonic inner boundaries: `gross`, `dirichlet`, `riemann`),
+- Wind time profiles (single bursts, periodic bursts or a table), with a choice of inner boundary while the wind is off,
+- Artificial cooling switches that impose King's assumption (cooled shocked wind) or a radiative shell.
 
 The following are in `src/` but not used by the default driver. To use them, edit `src/shockr.cpp`.
 
@@ -99,6 +101,15 @@ Splitting and merging conserve mass, momentum, energy and the wind tracer exactl
 | `windMach` | – | Wind Mach number at `gridMin`. Give this or `windTemperature` |
 | `innerBoundary` | `wind` | `wind`: wind enters through the ghost cells. `injection`: reflecting wall at `gridMin`, wind added as a source |
 | `injectionCells` | 4 | Number of cells the wind is spread over with `injection`. The injected mass, momentum and energy rates are the same as for the ghost-cell wind |
+| `subsonicBoundary` | `gross` | Ghost cells for a subsonic wind (M < 1 at `gridMin`). `gross`: ρ and v fixed, P from the outgoing wave (holds Ṁ, reflects sound). `dirichlet`: ρ, v, P fixed. `riemann`: entropy and J<sup>+</sup> fixed, J<sup>−</sup> from the grid, sonic if the flow chokes (passes sound, Ṁ follows the outside pressure) |
+| `subsonicRelaxTime` | 0 | `riemann` only: if > 0, J<sup>+</sup> is nudged so Ṁ at `gridMin` relaxes to the wind value over this time. Waves much faster than this still leave; the reflection is roughly (wave duration)/(this time) |
+| `windProfile` | `constant` | `constant`, `single` (on for `windOnTime`, then decays), `periodic` (on for `windOnTime` every `windPeriod`) or `table` (factor read from `windProfileFile`). The wind density and pressure are multiplied by the factor; velocity and temperature are kept |
+| `windOnTime` | – | Burst length for `single` and `periodic` |
+| `windPeriod` | – | Time between burst starts for `periodic` |
+| `windRampTime` | – | e-folding time of the rise (after the first burst) and of the decay |
+| `windProfileFile` | – | Two columns, time and factor (≥ 0), for `table`; interpolated linearly |
+| `windOffBoundary` | `outflow` | Inner boundary while the wind is off: `outflow` (copy of the first cell, gas can leave or fall back) or `reflective` |
+| `comptonFollowsWind` | 1 | 1 = the AGN luminosity for Compton cooling is multiplied by the same factor |
 | `outerBoundary` | `zerogradient` | `zerogradient`, or `fixed` to keep the ghost cells at the initial profile (holds a hydrostatic atmosphere in place) |
 
 ### Ambient gas
@@ -136,6 +147,17 @@ The NFW and SIS profiles are in hydrostatic equilibrium in the potential of the 
 
 The gas temperature relaxes to T<sub>C</sub> on the Compton timescale, which scales as r<sup>2</sup>/L. Only the thermal energy changes. See `src/ComptonCooling.h` for the equations.
 
+### Artificial cooling
+
+Test switches, not a cooling function. See `src/ArtificialCooling.h`.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `artificialCooling` | 0 | 0 = off, 1 = shocked wind cooled to the wind temperature (King's assumption), 2 = as 1 and the swept-up gas cooled to the shell floor, 3 = swept-up gas only (adiabatic bubble, radiative shell) |
+| `haloPressurePerDensity` | σ<sup>2</sup> | Shell floor P/ρ for modes 2 and 3 |
+| `shellTemperature` | – | Shell floor as a temperature in K; overrides `haloPressurePerDensity` |
+| `windCoolingRadius` | – | If > 0, the wind is cooled (modes 1, 2) only inside this radius, e.g. King's cooling radius |
+
 ## Output
 
 Output files are deleted at the start of a run and appended to as it goes. With `outputFile run.txt`:
@@ -154,7 +176,7 @@ Output files are deleted at the start of a run and appended to as it goes. With 
 9. forward shock speed (both 0 on the first line)
 10. to 17. density and velocity in those four cells, in the same order
 
-**`run_compton.txt`** (only if `comptonCooling` is on): time, net thermal energy radiated, and that energy as a fraction of the wind kinetic energy injected so far.
+**`run_compton.txt`** (only if `comptonCooling` is on): time, net thermal energy radiated, and that energy as a fraction of the wind kinetic energy injected so far (the integral of the wind power over the wind profile).
 
 ## Example
 

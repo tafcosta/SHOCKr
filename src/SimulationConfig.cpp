@@ -79,6 +79,26 @@ void SimulationConfig::readConfig(const std::string& configFile) {
         	innerBoundary = value;
         } else if (key == "subsonicBoundary") {
         	subsonicBoundary = value;
+        } else if (key == "subsonicRelaxTime") {
+        	subsonicRelaxTime = std::stod(value);
+        } else if (key == "windProfile") {
+        	windProfile = value;
+        } else if (key == "windOnTime") {
+        	windOnTime = std::stod(value);
+        } else if (key == "windPeriod") {
+        	windPeriod = std::stod(value);
+        } else if (key == "windRampTime") {
+        	windRampTime = std::stod(value);
+        } else if (key == "windProfileFile") {
+        	windProfileFile = value;
+        } else if (key == "windOffBoundary") {
+        	windOffBoundary = value;
+        } else if (key == "comptonFollowsWind") {
+        	comptonFollowsWind = std::stoi(value);
+        } else if (key == "shellTemperature") {
+        	shellTemperature = std::stod(value);
+        } else if (key == "windCoolingRadius") {
+        	windCoolingRadius = std::stod(value);
         } else if (key == "artificialCooling") {
         	artificialCooling = std::stoi(value);
         } else if (key == "haloPressurePerDensity") {
@@ -145,6 +165,9 @@ void SimulationConfig::setWindState() {
 		               / (unitVelocityInCgs * unitVelocityInCgs);
 	else
 		windPressure = windDensity * windVel * windVel / (gamma * windMach * windMach);
+
+	if (shellTemperature > 0.0)
+		shellPressurePerDensity = boltzmann * shellTemperature / (mu * protonMass) / (unitVelocityInCgs * unitVelocityInCgs);
 }
 
 SimulationConfig::~SimulationConfig() {

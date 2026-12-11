@@ -23,7 +23,9 @@ WindInjection::WindInjection(Grid& grid, EquationsEuler& equations, double rhoWi
 	volume = 4.0 / 3.0 * M_PI * (std::pow(grid.xLeft(grid.minXIndex + nCells), 3) - std::pow(rIn, 3));
 }
 
-void WindInjection::apply(double dt) {
+void WindInjection::apply(double dt, double factor) {
+
+	dt *= factor;   // all three rates scale with the wind factor
 
 	volume = 4.0 / 3.0 * M_PI * (std::pow(grid.xLeft(grid.minXIndex + nCells), 3) - std::pow(grid.xmin, 3));
 

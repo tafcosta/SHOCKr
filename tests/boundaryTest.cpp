@@ -8,7 +8,7 @@
  * pulse passes, then whatever the boundary sends back. Run once with amplitude eps and once with
  * eps = 0, and subtract, to remove any drift of the background.
  *
- * Usage: boundaryTest MODE MACH EPS NCELLS OUTFILE
+ * Usage: boundaryTest MODE MACH EPS NCELLS OUTFILE [TEND] [RELAXTIME]
  *   MODE = gross | dirichlet | riemann
  */
 #include <cmath>
@@ -43,6 +43,7 @@ int main(int argc, char** argv){
 	const double cW = 10.0, rhoW = 1.0, pW = rhoW * cW * cW / gamma, vW = mach * cW;
 	BoundaryWindPassiveScalar boundary(rhoW, vW, pW, grid, equations);
 	boundary.subsonicMode = mode;
+	if (argc > 7) boundary.subsonicRelaxTime = std::stod(argv[7]);
 	boundary.fixedOuterBoundary = true;   // hold the outer pressure, so the subsonic background has a well-defined steady state
 
 	// Steady isentropic wind: rho v r^2 = A, v^2/2 + c^2/(gamma-1) = H, p = K rho^gamma

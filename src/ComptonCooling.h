@@ -53,6 +53,9 @@ public:
 	// Thermal energy removed (positive) or added (negative) so far, code units
 	double energyRadiated;
 
+	// Multiplies the AGN luminosity (for a wind time profile). 0 switches the cooling off.
+	double luminosityFactor = 1.0;
+
 private:
 	Grid& grid;
 	EquationsEuler& equations;

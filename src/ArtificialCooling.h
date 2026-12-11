@@ -13,6 +13,14 @@
  *          P/rho > haloPressurePerDensity is set back to that value, so the
  *          forward shock is isothermal at the halo temperature and the
  *          swept-up halo gas collapses into a thin shell.
+ *  mode 3: shell cooled only. The swept-up gas is cooled as in mode 2, the
+ *          shocked wind is left alone (an adiabatic bubble inside a radiative
+ *          shell, as in Weaver et al. 1977).
+ *
+ *  haloPressurePerDensity is the shell temperature floor: the halo P/rho by
+ *  default, or shellTemperature if that is given.
+ *  windCoolingRadius > 0 restricts the wind cooling (modes 1, 2) to r < windCoolingRadius,
+ *  e.g. King's cooling radius, instead of the whole grid.
  *
  *  energyRemoved records the thermal energy taken out (code units).
  */
@@ -27,7 +35,7 @@ class ArtificialCooling {
 public:
 	ArtificialCooling(Grid& grid, EquationsEuler& equations, int mode,
 	                  double windPressurePerDensity, double haloPressurePerDensity,
-	                  double windFractionThreshold = 0.5);
+	                  double windFractionThreshold = 0.5, double windCoolingRadius = 0.0);
 	virtual ~ArtificialCooling();
 	void apply();
 
@@ -37,7 +45,7 @@ private:
 	Grid& grid;
 	EquationsEuler& equations;
 	int mode;
-	double windPressurePerDensity, haloPressurePerDensity, windFractionThreshold;
+	double windPressurePerDensity, haloPressurePerDensity, windFractionThreshold, windCoolingRadius;
 };
 
 #endif /* SRC_ARTIFICIALCOOLING_H_ */

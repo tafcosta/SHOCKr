@@ -6,15 +6,20 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 #include "ArtificialCooling.h"
 #include "EquationsEulerPassiveScalar.h"
 
 ArtificialCooling::ArtificialCooling(Grid& grid, EquationsEuler& equations, int mode,
                                      double windPressurePerDensity, double haloPressurePerDensity,
-                                     double windFractionThreshold)
+                                     double windFractionThreshold, double windCoolingRadius)
 : energyRemoved(0.0), grid(grid), equations(equations), mode(mode),
   windPressurePerDensity(windPressurePerDensity), haloPressurePerDensity(haloPressurePerDensity),
-  windFractionThreshold(windFractionThreshold) {}
+  windFractionThreshold(windFractionThreshold), windCoolingRadius(windCoolingRadius)
+{
+	if (mode < 0 || mode > 3)
+		throw std::runtime_error("artificialCooling must be 0, 1, 2 or 3");
+}
 
 void ArtificialCooling::apply() {
 
@@ -30,10 +35,14 @@ void ArtificialCooling::apply() {
 		const double p     = equations.getPressure(q);
 		const double windFraction = q[EquationsEulerPassiveScalar::PASS] / rho;
 
+		const bool isWind = windFraction >= windFractionThreshold;
+		const bool coolWind = (mode == 1 || mode == 2)
+		                      && (windCoolingRadius <= 0. || grid.getX(i) < windCoolingRadius);
+
 		double pNew = p;
-		if (windFraction >= windFractionThreshold)
+		if (isWind && coolWind)
 			pNew = std::min(p, rho * windPressurePerDensity);
-		else if (mode == 2)
+		else if (!isWind && (mode == 2 || mode == 3))
 			pNew = std::min(p, rho * haloPressurePerDensity);
 
 		if (pNew < p) {

@@ -51,7 +51,7 @@ double ComptonCooling::relativisticFactor(double p, double rho) const {
 
 void ComptonCooling::apply(double dt) {
 
-	if (mode == 0)
+	if (mode == 0 || !(luminosityFactor > 0.))
 		return;
 
 	for (int i = grid.minXIndex; i <= grid.maxXIndex; i++) {
@@ -67,7 +67,7 @@ void ComptonCooling::apply(double dt) {
 		if (mode == 2 && p <= pCompton)
 			continue;
 
-		const double tau  = coolingTime(r) / relativisticFactor(p, rho);
+		const double tau  = coolingTime(r) / (relativisticFactor(p, rho) * luminosityFactor);
 		const double pNew = pCompton + (p - pCompton) * std::exp(-dt / tau);
 		const double eNew = equations.totalEnergy(pNew, rhoV2);
 

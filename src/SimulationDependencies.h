@@ -56,6 +56,7 @@
 #include "SourceGravity.h"
 #include "SourceNone.h"
 #include "WindInjection.h"
+#include "WindProfile.h"
 
 
 #endif /* SRC_SIMULATIONDEPENDENCIES_H_ */

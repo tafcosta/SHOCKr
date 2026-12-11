@@ -38,12 +38,15 @@ RiemannSolver *riemannsolver           = new RiemannSolverHLLC(*grid, *equations
 ShockFinder *shockfinder               = new ShockFinderEuler(*grid, *equations);
 WindInjection *injection               = new WindInjection(*grid, *equations, config.windDensity, config.windVel, config.windPressure, config.injectionCells);
 ArtificialCooling *artificial          = new ArtificialCooling(*grid, *equations, config.artificialCooling, config.windPressure / config.windDensity,
-                                                               config.haloPressurePerDensity > 0 ? config.haloPressurePerDensity : config.sisSigma * config.sisSigma);
+                                                               config.shellPressurePerDensity > 0 ? config.shellPressurePerDensity
+                                                               : (config.haloPressurePerDensity > 0 ? config.haloPressurePerDensity : config.sisSigma * config.sisSigma),
+                                                               0.5, config.windCoolingRadius);
+WindProfile *windProfile               = new WindProfile(config.windProfile, config.windOnTime, config.windPeriod, config.windRampTime, config.windProfileFile);
 ComptonCooling *compton                = new ComptonCooling(*grid, *equations, config.comptonCooling, config.agnLuminosity, config.comptonTemperature, config.unitLengthInCgs, config.unitVelocityInCgs, config.comptonRelativistic != 0);
 
 void doGreeting();
 void freeMemory();
-void writeComptonOutput(const std::string& filename, double time, double windPower);
+void writeComptonOutput(const std::string& filename, double time, double windEnergy);
 std::string removeExtension(const std::string& filename);
 
 int main(){
@@ -66,6 +69,7 @@ int main(){
 	const double windPower = 2.0 * M_PI * config.gridMin * config.gridMin * config.windDensity * std::pow(config.windVel, 3);
 
 	double time = 0., dt = 0., timeSinceLastOutput = 0.0;
+	double windEnergy = 0.0;   // wind kinetic energy injected so far, for f_rad
 
 	doGreeting();
 
@@ -95,7 +99,16 @@ int main(){
 		          << ", merge below " << config.meshMergeWidth << " times the initial spacing" << std::endl;
 	}
 
-	static_cast<BoundaryWind*>(boundary)->subsonicMode = config.subsonicBoundary;
+	auto* windBoundary = static_cast<BoundaryWind*>(boundary);
+	windBoundary->subsonicMode      = config.subsonicBoundary;
+	windBoundary->subsonicRelaxTime = config.subsonicRelaxTime;
+	windBoundary->windOffBoundary   = config.windOffBoundary;
+	windBoundary->profile           = windProfile;
+	if (config.windOffBoundary != "outflow" && config.windOffBoundary != "reflective")
+		throw std::runtime_error("Unknown windOffBoundary: " + config.windOffBoundary);
+	if (config.windProfile != "constant")
+		std::cout << "wind profile: " << config.windProfile << ", on " << config.windOnTime << ", period " << config.windPeriod
+		          << ", ramp " << config.windRampTime << "; inner boundary while off: " << config.windOffBoundary << std::endl;
 
 	const bool injectWind = (config.innerBoundary == "injection");
 	if (injectWind)
@@ -114,7 +127,7 @@ int main(){
 			std::cout << "time = " << time << std::endl;
 			output->makeOutput(outputFilename, outputEnergy, time);
 			shockfinder->findShockZones(time, outputShock);
-			writeComptonOutput(outputCompton, time, windPower);
+			writeComptonOutput(outputCompton, time, windEnergy);
 			timeSinceLastOutput = 0.;
 		}
 
@@ -123,9 +136,18 @@ int main(){
 		source->setSources();
 
 		dt = riemannsolver->timestep(CFL);
+		// With injection the wind is added after the flux step, so the Riemann solver has not
+		// seen it yet: limit dt by the wind's own signal speed across the injection cells.
+		if (injectWind) {
+			const double windSignal = config.windVel + std::sqrt(5. / 3. * config.windPressure / config.windDensity);
+			dt = std::min(dt, CFL * grid->width(grid->minXIndex) / windSignal);
+		}
 		grid->update(dt);
+		const double windFactor = windProfile->factor(time);
 		if (injectWind)
-			injection->apply(dt);
+			injection->apply(dt, windFactor);
+		windEnergy += windPower * windFactor * dt;
+		compton->luminosityFactor = config.comptonFollowsWind ? windFactor : 1.0;
 		compton->apply(dt);
 		artificial->apply();
 
@@ -155,7 +177,7 @@ int main(){
 	std::cout << "time = " << time << std::endl;
 	output->makeOutput(outputFilename, outputEnergy, time);
 	shockfinder->findShockZones(time, outputShock);
-	writeComptonOutput(outputCompton, time, windPower);
+	writeComptonOutput(outputCompton, time, windEnergy);
 
 	if (config.artificialCooling != 0)
 		std::cout << "Artificial cooling (mode " << config.artificialCooling << "): energy removed = " << artificial->energyRemoved << " (code units)" << std::endl;
@@ -196,15 +218,17 @@ void freeMemory(void){
 	delete compton;
 	delete injection;
 	delete artificial;
+	delete windProfile;
 }
 
 // Time, cumulative thermal energy radiated (code units), and that energy as a fraction of the wind kinetic energy injected so far
-void writeComptonOutput(const std::string& filename, double time, double windPower){
+// windEnergy: wind kinetic energy injected so far (the integral of the wind power over the profile)
+void writeComptonOutput(const std::string& filename, double time, double windEnergy){
 	if (config.comptonCooling == 0)
 		return;
 	std::ofstream out(filename, std::ios_base::app);
 	out << time << " " << compton->energyRadiated << " "
-	    << (time > 0 ? compton->energyRadiated / (windPower * time) : 0.0) << '\n';
+	    << (windEnergy > 0 ? compton->energyRadiated / windEnergy : 0.0) << '\n';
 }
 
 std::string removeExtension(const std::string& filename)

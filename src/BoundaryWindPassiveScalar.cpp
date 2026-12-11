@@ -13,9 +13,13 @@ void BoundaryWindPassiveScalar::setBoundaries(double time){
 
 	BoundaryWind::setBoundaries(time);
 
-	for(int i = 0; i < grid.nx + 2*grid.nGhost; i++)
-		if(i < grid.minXIndex && !reflectiveInnerBoundary)
-			grid.quantities[i][EquationsEulerPassiveScalar::PASS]   = rhoWind;
+	// Wind gas in the ghost cells is pure wind: passive scalar = ghost density. (Was rhoWind, which
+	// is wrong whenever the ghost density differs from it: riemann/gross subsonic states, decay.)
+	// While the wind is off the ghost cells carry whatever the boundary copied from the grid.
+	if (!windActive || reflectiveInnerBoundary)
+		return;
+	for(int i = 0; i < grid.minXIndex; i++)
+		grid.quantities[i][EquationsEulerPassiveScalar::PASS] = grid.quantities[i][EquationsEuler::DENS];
 }
 
 BoundaryWindPassiveScalar::~BoundaryWindPassiveScalar() {

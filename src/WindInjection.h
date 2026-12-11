@@ -16,7 +16,8 @@ public:
 	WindInjection(Grid& grid, EquationsEuler& equations, double rhoWind, double velWind,
 	              double pressureWind, int nCells);
 	virtual ~WindInjection();
-	void apply(double dt);
+	// factor scales the mass, momentum and energy rates (wind time profile)
+	void apply(double dt, double factor = 1.0);
 
 	double massRate, momentumRate, energyRate;   // code units
 	double energyInjected;                       // total so far, code units
